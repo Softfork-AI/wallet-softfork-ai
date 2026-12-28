@@ -1,0 +1,58 @@
+[
+  {
+    "label": "kamino SOL deposit",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "deposit",
+      "protocol": "kamino",
+      "inputAsset": "SOL",
+      "outputAsset": "kSOL",
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": null,
+      "recipient": null
+    },
+    "transaction": "23mHTu7ZuMCKjdhB6hQomangsZYkPTnTNhwV1DByq7VhE4b9p56sERAeXdAkcgTfF8ga5E4K8w98T6rMMstnADghinU6c8B52hTDbrzj13xkmpkgZDRRU8k17wxyuJzagujioyzz1QjiY2HsedZroFGJ1KsXLG2EkJooqaqxGwE1QCchvzFqufJYZnjrojm4VE5PZiKGwT7gQiaZLbgWs1jT7YueSFSYXzgYhfNBbDJJvEbmq1jgxZe8x7yrMCYJ3UbamhL5h8CLfAFSAvUfXeFECd9sFrrDuFQwuRs24NW5DKtGa1No2G17Hamjwx2wR3X68uRU3j8EU9YxCtybkX1oMt2BrbJGxMVwePGzN7TFuzdXun3T6FHGBqz1FPxVeyG7kZj6baHbawbJTcQB5WwevSkEogf53nQZ89NfKmWD5RhkWxcfBWMvAniiAsfwtkSVwno62hnHKonYB2T8DVEXSZu3ikW2xr88UEwpriGsQCrUZWtE2H2BX53gRX4fFxVKZ6RZdwciyJ5tcXqLnGobCha4qiemgFDPE2a36QVsjVCskiJso9UFKEo49Ai2aw3DEzBm3KS4Ff25GUgNxyodFsToHwdydV3dJyVKSUoMmjh3kmLcZg2nHDHPDYG5im5gAmfWXLJWgDQUyy1aj1w8mN5jhST5hqT3krJGpebW29VWERyZe1yjvtudBvSoCHcaWt5pGCRN1kt1EpqP2YnEYxhAPBfPNovaybzJ8DLe4T6vhed8XM7NpwUouDLx46xKPkQW5fNJxMkdhACMUWXW2VDgXW5UYXWJL5UEDZDpsk4Dy1QLBJthkPty3zuUKNm1XWN9kWtV9Cyg5NB3C6FYZrMiQGMYtTsm5N3hHfCySpWmdYdPopXiZBzuLsVmztFA5u6PMDfwwUoQDrmK6Teq23RCXK3bSM8rnVajz3xLgVor69Pth7Y33MNncJa18ehC2yhs2UV5wjfT25bj8kGtoJiGgtfSq9Cz951HvkJwiZ4xjrpNGqMpQqtdoMzMbEsnJJHokGKvgoGvbrkeoYvrd6GMDH75N8DZq6QS9NVZ58T1RJSrWDUPY9YWPW36CpditEtkrr4eez6pSskkPJGW7r"
+  },
+  {
+    "label": "kamino SOL withdraw",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "withdraw",
+      "protocol": "kamino",
+      "inputAsset": "kSOL",
+      "outputAsset": "SOL",
+      "amountAtomic": "123456",
+      "minimumOutputAtomic": null,
+      "recipient": null
+    },
+    "transaction": "FDsjQm97mraYSuSBjkaqqgkcPdGryZQcgxgpWuLHv13AdovDRbeMmFnpz2E51u3RYB5XbRKarUdB5RDweSvoYRM9cDMojiCRyCkwMhhPuSjix5ApiDwApXseFBgN2isZF9zgEwvrDdNJivsbU39omdQ28ZDq7eziLwPpPwkTHEKDtQevbngBVLsMZeChAMsDapqk4RiEaVBvwzGvhyimkacX1mNYZP7LbAZrhnLzHWiHLSP2cfS5TYFXFYyYYR6p8vBMq2rL6aZGPJUTyLNNFBEpmioj4hoXSahtmSRjZFJViXBgWEuuyPYwcreSPymuoMZ1BXoBp3weVU28Uf5LJSBmr6UFbvGzUhjUURpi2zgTK523yVgETUQiUqnDGgbUMQBaiazfP8uoBdzwdHDyiKWH8auXzJ73QkHc5H9otnvRLQMHgmUnuG4fmKMCV9KRovbdDRLFWpQy7jGhacToDTG9fEwqWNUHUfpvYpHrdtG8msNucMzmVtoxheyNvVPntfAm1msJGd1KU3jZFZqvEtgxpTpFRKucvhAstDuP44jb14M4L7P1N3Lb3WtUc5MYYf5vWQVNZRTQsj2FosvgwsugpvvqmSsBFvQ9CusH8NDBHN3kUPfZRPidjBTbTWq988AeuSQ5P36vr5ftVP5KVMphNF3ksgYZHPhV7TyWEzU8jJqYieiHqWYNSzyqyvUN78AP7iouZL2LbDjeZsQuY9xt1fWsVNa8SnhArp3Qsuetv9zovghMkaBeKcKek7n45kzEVFiRPUeGU9HXJgcQ8DTqkhhaPuyGo8LPfWrK4zXdfQomEnRwPEqrkDaPFBRAoFFwx1h9xJwKeQJJ14KZLgw77Ms8v9v9EatZxjhNRy2PXg2y4ck5Fqwyx4hqqoBVL9LJCpSs6vbfAUBL7J15pQLj6mTqkZhp3tCPNwYQRztCRXi6BiEpYCzNQdQ1RTcKdwW7AaaDvefFma8JWYVaayN1dxB1S5hKTZBemFd3SQqYjWiKfXNKkZ5apMTMPYFp7F56kXtBxP3kRgzKnowXT3URRok8Jxpp"
+  },
+  {
+    "label": "jupiter SOL deposit",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "deposit",
+      "protocol": "jupiter",
+      "inputAsset": "SOL",
+      "outputAsset": "jlWSOL",
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": null,
+      "recipient": null
+    },
+    "transaction": "L8CRtUrmHbVa38rdn5N1it3KBvtB9M9iwFvxM5SzwFqYocexZGBfoxKicK9eedh4udCd972W5F1Dj2t7GHGxgR2eaghzey2GvykD8g1ytzymudjp1kCvY46iWoX44Vwi4SUxwisntnhHJA7Rczg2cgndtpZLPRHQYCtFVHxnn8fPJLC9JgFV5scWUQ3v5kKv12ZuS51SVDVwxkcknVU19EmSLAf2x311uFYJpVMgxJtaQ43zbRfdERjHNrrNSeAQLwsJNBVbxpCpEKeGyoXtAXVcDZcMSCoAo8zCWzNGUXHZWDw4KbhwUcQGnT9keJT82bC416rx4kGoiuhtXdSS8jdmskRC2cHg9CUEwmCqNnyMke5RdnJKHDPha7MYLUDfeEKXa6RUbKzpRgneLRxHBGoc642tgELenjCfAcbzdLreAdTJDPEd42Sfawq5eEjdFyUCMd29LnqDPSv8PtgSpwM2U2cbYcn8Q4beYhiRbMVEJHdndURvaYnU3MX1bMu14Unmm3BSpGJmWaUwiWK3K7U4GLtyHxu5pRLh4KqjDjeZBagQszKrJjccKhtUzcQzCEFtwsRYd46dkn1CpFr6JKvypSTFyutSiQAwLuLUHgpUpqHGLNfxBDuWQ4SJi1nxstBUoFV9qq2WzqYzL4hVKACQKqQHYp4bAovgebDuzwQ1vFdnaQ2qN8GCpAoKZWQU4doEufUDXpx8czoVS9YctTR1c5Pm6vmHXLHQitR5vK4npHSHLyvKy478H15JqVc9aQATP2UXG29NdYv51KJHDNMYR731x2TmKbn33uiGMmEcVUjTNSp5xkCjxyfvFo69GUhjZw3H9UWwZD1G1Cw2sTSykWp7htxMg6Q5o9SNwN1jM6iB1bUrF3QsHN2wbefzkGKG3xFd1ynDceiYTttJyXrfC3LUkYvA3Etv4N8HzF2AsYBp6LtCyrx8Mq5DosiQ8yM1AJYMyTjnD3J2VkSQVRDkVc7v9U7B4Z7EghnQYJeuveFapaN5NRzZkTpHGv98ehiKZKqqqkjzRJxxodXaSoZ3y8GtnASyLdLU8C6KiyJ7xwN8nmCaRFmQFwBZzYgfyVz7h24WqgbMfGJDUexG3wmrGAeMUoebTE84amAaHdmVG4L8aef32CxxGA45mLfQwnLb9TUdbJwRtsa9xDBjSMMnPskmpMSjjnD8irg9F7Qrh3cJnNMrekJGoxWf9mX84ihZFv1wmitx"
+  },
+  {
+    "label": "jupiter SOL withdraw",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "withdraw",
+      "protocol": "jupiter",
+      "inputAsset": "jlWSOL",
+      "outputAsset": "SOL",
+      "amountAtomic": "123456",
+      "minimumOutputAtomic": null,
+      "recipient": null
+    },
+    "transaction": "2k7tomStwpMNrwhopYZ675AuhM3ekbPvpnXNrBNPXYLjbwWMCCUGDhw3FAGLBogtrAxo37U8qH9ExEBSBR2G4UgXoZMTKJtTmMwV1jXHathRWd5eWL4AQ9c6FTBxr5wxwQKjugfvepF5A6A29KTq8Ww1bE7SNKqEXca6khMuEJfV1ckTJtPkirkKWrFFEKmorAkDjkWoF3AVjmaSX4LAZ7H7echqYNA1v5nxtNG3NoxeFZTvRQresGyNfjFJj7w2NRMnJixu3qyt1PzFt2F6rEbcdssUfrun5NHYwJG2Ck1tyngvmmDeGvq6ECBb43z9yerF97xBB52WsJCBdLPTjYPMb55DkVt3zNNzeWRDTyXn79j4T7A3qf7L4UQTyhBwk6zLRiVpcxV9TKP1rjk6yDxNLeF6rL2eXVGEgiu2tmj9jDxYtNCQGxfgEydfbd4wgYrSnKxEjyCFNP8NLeEGPDYVX4hHi1KfSnqHs5UWmWEbo2S47kPXPCJZJ4Coz7DwN6q4JtMFjH4MMcp3bt6D1pDuEDKHzWh11gvVrP3JoPethdTpdUpmnfvCVr13jegymGMWxQr5aByMEj3YBUxBUGauUkKp5XMtAkJnBLFvvUU1HWpp2ddaFbpo9C5q2YeuyUpvULsytV4qgkdpEA6Edp9mLsNzm81gMtySCQDp7mLGwYZmcpkpzfBjvM55w3PxVMJV3cyUc1hgfJ8ypfdLXUqVur6LNNzobChqvvua9PJfbySLpccxiSrvatXR9LFDcXxy8UCq657rw18xWQS41yghWYygLW6WVtP3z4JYgEt8MJAZzCpwDVXRid398KY9vWDRJSRsHi2GYvks9QnmTSJKMQmJ62axi4ELsrXEJitY51VVck4WoaQLcTboaKRdBT3ncf7ZS7K6NQ4KhuvdNMy33qoAYkYWzniTSXgtv1GaLDP38aMw7MKq5enyqpdeGCEfLXQR9DzcPkZosHiV2K6Sy5aeCPwvh1Jt17CCzRtUm4kGfKVcJ3qAdm5oSsS6ijDXCPfRteRNfxEvTuKE6FNQ5jUaYgL7D2XXgQjjqxzq4WZ41YbZwUnKzbSGkH4c8URUNUMHyCLb3jtJ2AMnYuoQkrwWfasSsAyUbkoFFfDwkbLUinTVSx7jNoXXS7RfFbW3B1hJbcET3wnVzstbmZpsNnkWwhUARuZcVcYiW7cLpVVkNsJ8UEQVS3mfxZzqsXTd18GkNg5WR1rShhcSVjkzEajAxHrjDGWpGfn6fwEY"
+  }
+]

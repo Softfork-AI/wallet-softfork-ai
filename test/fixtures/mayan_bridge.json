@@ -1,0 +1,15 @@
+{
+  "source": "9SLPTL41SPsYkgdsMzdfJsxymEANKr5bYoBsQzJyKpKS",
+  "policy": {
+    "capability": "bridge",
+    "protocol": "mayan",
+    "inputAsset": "USDC",
+    "outputAsset": "USDC",
+    "amountAtomic": "20000000",
+    "minimumOutputAtomic": "19544616",
+    "recipient": "0x99a5F7202c4983a6f0Ca9d8F0526Fcd9d2be9e1D",
+    "orcaTickArrays": null,
+    "obligation": null
+  },
+  "transaction": "8kav3tVfgqZvHDvNeGHkViTpQq2b9dyxCkBSePPWPkdzjXtRwmCip3rY1S1Ps1Xa4BQeUgX2qRrm6fwGCzLQRXPEYTzfR9BgLyjgbGEqwbqcVLh2R84n1xDYpYBqrX21FHjP4EMhUvVayVNVpJKZfoipR2g6eL1Zn5V7dR53rJ1tJdvA7ieiczoTThLSEHpJUxmqRZqDDKA9igknaXvpXN6jGRRBe79YbtktyZjv3aWdcC1bjTxCmnxzHHyw8Waxs9j2DS14y7tYfKxtBcBvxre251LFp6FiHoycS7dsDU1ze5LTwQxrVXVgHPGJym6An4DCFwBFYSzUxX64JgXmZ19jVG35qrt9iFA8vD4Pndr7iSQa3ipaG7zLhJ6HtLpFomNk5c4C4Jt8dafdnsQ3GLhS8q5LKhrk79ughYziYZQZMPiH7qxVJpcE3TJNv8ZoLjNmQ8N66Y5RU3bkgMZsxErwXb3ASUzV9UTuPeRFrdP4m1pDLfH2zMoVtEJY3SLnmc7AekkRAToYeNrEe2FhR6QSSoKbg8D5CY55a94tzTStgRJLu3HK8UnPMDvxvu3o5VT3PZ7CigqFgZe9f1Si9ueAYuPE8Krt9iA7ZasnKCMuJ4SrkUMXty2QC8nvoWLEZaqY59iq7nCiAGm3KagCeMDJEmdao1Mmf1jHK9e5Bp8JRVtAGnC9mVpxSYbcuSysSN2PVJgmL3m5wzEqxR47uACES6vX4xoZLgAFQt4ihoszrhKoe9yQfqD465j9SRXEgx963APn5VJa8Y7LmYZ4AugqPu7MJz7xbrASdDwd9283xi8C44sfwWqY4pWK8DjvUmqDrLqMpgcpE2fS5CgyaRMRnz5xiBgduEapfJgpJiAfF1pQP4Cn7oW9U4Qh77rmkP1nQLGrLzkgpwavXtnp7kuSXuWC9juMWEepw4T8o8ocdBTtCpGVzGJXJSDF8Rvze9ikAcvxhdkVYQJ8ULxMGXFKhrTiPjMibBgkjHcb4sjVNn8cCDZbQKa6SBdUx4YQmMKhZQnSFeJ4tPEatWobbY1Lg4mGFf1QuXmgSZWymTGTxjqpnwU8mK"
+}

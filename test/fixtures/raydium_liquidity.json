@@ -1,0 +1,58 @@
+[
+  {
+    "owner": "5aHsH6chDmYT5puoqF3A26u1SbkStSMjRceKwwMJP7hi",
+    "quote": {
+      "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "capability": "add_liquidity",
+      "position": {
+        "pool": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg",
+        "lpMint": "FbC6K13MzHvN42bXrtGaWsvZY9fxrackRSZcBGfjPc7m",
+        "lpAccount": "CK9QC57QcSuGDoAq3i4igsMn5FkiVHDen28Gpk1ExivB",
+        "lpBalance": "1000000",
+        "reserveA": "1000000000",
+        "reserveB": "2000000000",
+        "totalLp": "100000000",
+        "amountA": "10000000",
+        "amountB": "20000000",
+        "depositsEnabled": true
+      },
+      "capA": "1000000",
+      "capB": "3000000",
+      "boundA": "1000000",
+      "boundB": "2020000",
+      "estimateA": "1000000",
+      "estimateB": "2000000",
+      "liquidity": "100000",
+      "otherMinimum": "1980000"
+    },
+    "transaction": "8kav3tVfgqZvHDvNeGHkViTpQq2b9dyxCkBSePPWPkdzjXtRwmCip3rY1S1Ps1Xa4BQeUgX2qRrm6fwGCzLQRXPEYTziWTUPkpWLHtTRwa6qdoJxpmMa5ygjPa2jbv4U98k475wVh8mjvezmnotqSNWVQmPcuRRxUeDyczrzmJ2gXTVPpj3gDZTCoMgBqgNxp9FXymH1Ray7HN661TqXSnkXD7vrpUrYUVJakNhNH5o3gi59uC4rztppBjv1zuE575aFPMeYYmXdJ8qQFs1GECbsx3WthYGoSUT4DxtN8QwrHknoKvRJgzEZcV9t8ippv3r7a9YCvSa8WhUPnmCA8jggcgnPEM6r7JoUD5xzW3dFYfEMsHmFAhhVZ5gfTq4LoetGU6snF4TkiDCVF2xcPSTVTWis4omGDq4tPkXHUePuBamMC54FHbSzkjVBmFMas6Xo4hxWbahcmQLuqTM7mSaJiQ4JDyCPhodMjk2ZJw9WmxpLTPpuwXYFf1SDh4WAgFZMjVLMcMVwvECTU4Vytw1WZtCnekB49Vmj5NtdADe7Hdd8ZEkT4s7gNnhbMBsvfJqMFXzKKpVx1Espdb6u3rxBHVKaFMdYkgyT5xAgRHJzg3aofRuHJa8vh1EjdUFQRBv4m35ANGs7Vb2oor5GAPy8U6Nh7t8srrkxemtwL7TM6HUMF5XraSgaFSYVgobLWwhBwKsi23Siu2dUQPqBBqFLa3S6zQmxR6kT5buZuC6Bvu3Q8erzRdFKxcbMGSZEuPZucBbQFBbcDzvUis1K3Y7Y4MUcNY1pxZKNZaY8ZPK7wPp3VRreysRvfWRzeK1exDWg5bdZ6EzU5RE3HMauZUUG66USMw7EN1XkfEBp1cyZnFcbzyBomfYV9v6tVhgqTFmeC6MNS6jyeBD5QHQuQyiP7iyRR1jAaNaXYEXd9AB2A1YvUqicqwAaEESDRCoRQjguw6tePsTFHkj75rCWTbhig8NYGFtK5Fiemxg5fk8h6xS1dsU7KCZucQ6nYKKMiP5pW2RENVHKqQU9WFyun52rPZKYz3vQJDfEFi4qFVT5SbDHAzzXjm"
+  },
+  {
+    "owner": "5aHsH6chDmYT5puoqF3A26u1SbkStSMjRceKwwMJP7hi",
+    "quote": {
+      "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "capability": "remove_liquidity",
+      "position": {
+        "pool": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg",
+        "lpMint": "FbC6K13MzHvN42bXrtGaWsvZY9fxrackRSZcBGfjPc7m",
+        "lpAccount": "CK9QC57QcSuGDoAq3i4igsMn5FkiVHDen28Gpk1ExivB",
+        "lpBalance": "1000000",
+        "reserveA": "1000000000",
+        "reserveB": "2000000000",
+        "totalLp": "100000000",
+        "amountA": "10000000",
+        "amountB": "20000000",
+        "depositsEnabled": true
+      },
+      "capA": "0",
+      "capB": "0",
+      "boundA": "9900000",
+      "boundB": "19800000",
+      "estimateA": "10000000",
+      "estimateB": "20000000",
+      "liquidity": "1000000",
+      "otherMinimum": "0"
+    },
+    "transaction": "vMFBePnHJba8bCzMEMTianKbJ2yAdHjdYAobPCVLfWSShnJpVRfz4gL4nnyE2gucMCTWTBQCgyVDjFmtiN1duNHXwr21GFBbeZSQtZp8ABDQw3ziJe4bDVpBpFkMfMzC65x4hCciim17D4222d8m9W6KNTBsLPumKtwvKGFkHWR5zVRwEpipLVxQAXtcHnntYAwNw4vDMCTwhLaNHrtVDV9TpJLyGwVZj5tAtH1MPFTVM65EXRgzjC6fRv9TLUxq1qDgKBoofiP6WQgoLahyTefGeSThbiqHV1rqWw1PbTwwzUFES4ShDMgNYGJKwrxCdfHqpccsjB9fbBncdHLaGkTrN7TKA2WzE1rSPXeR9EcAgdTyNjWjvYWQvn2WMDeXUM4iovuZfUtwkz3Z46Z5E9nb6ptWMCHmTuRTRqkjabvM7hinCHcJY3Dqp5Fv5MJ4y3GzJc9iZhPN1wggiF39QkZfbyztdQUSa5VFDYygUUCv5J1JxU52JL5BN6adR119hkKqeFdumfXVxxcD5HJdWocC83eELJMPEJWKioZqwPwb4a2DjRa1tHKuBSKsgeqJg2Hi7LLHTKzSrqQrFiTUYJSNBNqZMEn4tVjebvNUQryKAidDh6GY9HPxxZCc6JmiPo8e533EYbDcg8JAhPmQN79TWtRoqQ5zUg8EeSJRwNSTkQPuVEuxQDzCfCT68GV294krvcS4h7CfaQTkEeasuvAbs65zeyr8Qrswvzcc8rqE59HMTdS7j8NxPfHSXkhsyxvRjYk5NFcrpC5kar8cHdPjZfWQHCKd5rkPjVNeaHXXdJgWei2bihT7n4fQrDs7TiVkHsq169q5o8TBANhTCZH3yxmRsWmTGPJqTXJSM3WLnRYQsEVZ9xGA8bAkjBdLv4XhSoRWQFNWhk4QVbyrMTZg6TzHtnFRV8JYajtVKuW7u2eYG9ejZvo32yvD1d83xpV3jQyxnHEgiynqoFvxTRc36iNX13xZxVnx8gZxUXemeJSEyoNSsLHYS4fp17FNQkxJBNmeVMEvaNUQ6r5h3eQsBovKgToxTKBK8hGThYeDdhE4zwpQJ1fioohPMTu8Wz76R6dbqpSNKcxU2WYwURmUnWJKgaJRUpMvGftPsA16gzXgiDSgWmeyQjo4HTSVixye6fV8n2X3CMmiHsMzVhnARkAotBsm1J3uDoGmfHzaL8ZKYDioJnJpyzk3H8odvuWJLusJnR3cZWWHkLqvkUbW3cDrjjMbrpyCphS6m4Lqi7BNfCWzMmdeDim4N7gnD31UaPNm7HBkmWcaFYL3KJr36zSvbw3JbB9WCh1NBfX4MxmdZs94LCsYj"
+  }
+]

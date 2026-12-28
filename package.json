@@ -1,0 +1,33 @@
+{
+  "name": "softfork-wallet",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "compile": "tsc -p tsconfig.site.json && vite build -c scripts/walletconnect.config.ts && vite build -c scripts/trading-key.config.ts",
+    "build": "sh scripts/build-check.sh && pnpm compile && node scripts/package.ts",
+    "test": "pnpm compile && tsc && node --test test/*.test.ts",
+    "prove": "cargo kani --manifest-path check/Cargo.toml -Z unstable-options --jobs 4 --output-format terse --cbmc-args --max-field-sensitivity-array-size 1024",
+    "unchanged": "test -z \"$(git status --porcelain; git status --porcelain --ignored site)\"",
+    "live": "node scripts/compare-live.ts"
+  },
+  "packageManager": "pnpm@10.15.1",
+  "devDependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@solana/web3.js": "1.99.0",
+    "@types/node": "^22.20.2",
+    "@walletconnect/sign-client": "2.21.8",
+    "bs58": "6.0.0",
+    "ethers": "5.8.0",
+    "qrcode-generator": "2.0.4",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.16"
+  },
+  "pnpm": {
+    "overrides": {
+      "jayson@4.3.0>stream-json": "-",
+      "jayson@4.3.0>uuid": "11.1.1"
+    }
+  }
+}

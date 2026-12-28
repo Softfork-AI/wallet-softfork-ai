@@ -1,0 +1,19 @@
+{
+  "name": "softfork-wallet",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "wallet.softfork.ai/*", "zone_name": "softfork.ai" }],
+  // Every /api/wallet request, per visitor, as API_LIMITER does for the app (namespaces 1001-1003).
+  "ratelimits": [
+    { "name": "WALLET_API_LIMITER", "namespace_id": "1004", "simple": { "limit": 600, "period": 60 } }
+  ],
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  }
+}

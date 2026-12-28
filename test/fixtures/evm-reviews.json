@@ -1,0 +1,549 @@
+{
+ "Aave supply": [
+  "Supply 10 USDC to Aave v3",
+  "You send: 10 USDC",
+  "Belongs to: Your own account",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave withdrawal": [
+  "Withdraw 10 USDC from Aave v3",
+  "You receive: 10 USDC",
+  "Paid to: Your own account",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave borrow": [
+  "Borrow 100 USDC from Aave v3",
+  "You receive: 100 USDC",
+  "You owe: 100 USDC, and interest",
+  "Paid to: Your own account",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave repayment": [
+  "Repay 100 USDC to Aave v3",
+  "You send: 100 USDC",
+  "Repays: Your own loan",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave full repayment": [
+  "Repay all your USDC to Aave v3, and what Softfork adds",
+  "You send: All the USDC you owe there",
+  "Repays: Your own loan",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave full withdrawal": [
+  "Withdraw all your USDC from Aave v3, and what Softfork adds",
+  "You receive: All the USDC you have there",
+  "Paid to: Your own account",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave collateral on": [
+  "Let your USDC on Aave v3 back a loan",
+  "Your collateral: The USDC you supplied can now be sold to repay your loan",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Aave collateral off": [
+  "Stop letting your USDC on Aave v3 back a loan",
+  "Your collateral: The USDC you supplied can no longer be sold to repay your loan",
+  "Through: Aave v3 on Ethereum"
+ ],
+ "Compound supply": [
+  "Repay or supply 10 USDC to Compound III",
+  "You send: 10 USDC\nIt repays a loan you have there first",
+  "Belongs to: Your own account",
+  "Through: Compound III on Ethereum"
+ ],
+ "Compound withdrawal": [
+  "Withdraw or borrow 10 USDC from Compound III",
+  "You receive: 10 USDC\nWhat you have not supplied is borrowed",
+  "Paid to: Your own account",
+  "Through: Compound III on Ethereum"
+ ],
+ "Compound borrow": [
+  "Withdraw or borrow 100 USDC from Compound III",
+  "You receive: 100 USDC\nWhat you have not supplied is borrowed",
+  "Paid to: Your own account",
+  "Through: Compound III on Ethereum"
+ ],
+ "Compound repayment": [
+  "Repay or supply 100 USDC to Compound III",
+  "You send: 100 USDC\nIt repays a loan you have there first",
+  "Belongs to: Your own account",
+  "Through: Compound III on Ethereum"
+ ],
+ "Compound full repayment": [
+  "Repay all your USDC to Compound III, and what Softfork adds",
+  "You send: All the USDC you owe there",
+  "Repays: Your own loan",
+  "Through: Compound III on Ethereum"
+ ],
+ "Compound collateral": [
+  "Supply 0.1 WETH to Compound III",
+  "You send: 0.1 WETH",
+  "Belongs to: Your own account",
+  "Through: Compound III on Ethereum"
+ ],
+ "Compound collateral withdrawal": [
+  "Withdraw 0.1 WETH from Compound III",
+  "You receive: 0.1 WETH",
+  "Paid to: Your own account",
+  "Through: Compound III on Ethereum"
+ ],
+ "Venus supply": [
+  "Supply 10 USDT to Venus",
+  "You send: 10 USDT",
+  "Belongs to: Your own account",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus BNB supply": [
+  "Supply 0.1 BNB to Venus",
+  "You send: 0.1 BNB",
+  "Belongs to: Your own account",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus withdrawal": [
+  "Withdraw 10 USDT from Venus",
+  "You receive: 10 USDT",
+  "Paid to: Your own account",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus full withdrawal": [
+  "Withdraw USDT from Venus, and what Softfork adds",
+  "You receive: USDT, for shares of yours\nThe transaction counts the shares, so Softfork works out the amount",
+  "Paid to: Your own account",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus borrow": [
+  "Borrow 100 USDT from Venus",
+  "You receive: 100 USDT",
+  "You owe: 100 USDT, and interest",
+  "Paid to: Your own account",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus repayment": [
+  "Repay 100 USDT to Venus",
+  "You send: 100 USDT",
+  "Repays: Your own loan",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus full repayment": [
+  "Repay all your USDT to Venus, and what Softfork adds",
+  "You send: All the USDT you owe there",
+  "Repays: Your own loan",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus BNB repayment": [
+  "Repay 0.1 BNB to Venus",
+  "You send: 0.1 BNB",
+  "Repays: Your own loan",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus full BNB repayment": [
+  "Repay all your BNB to Venus",
+  "You send: 200.2 BNB at most\nWhat the loan does not need comes back",
+  "Repays: Your own loan",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus collateral on": [
+  "Let your USDT on Venus back a loan",
+  "Your collateral: The USDT you supplied can now be sold to repay your loan",
+  "Through: Venus on BNB Chain"
+ ],
+ "Venus collateral off": [
+  "Stop letting your USDT on Venus back a loan",
+  "Your collateral: The USDT you supplied can no longer be sold to repay your loan",
+  "Through: Venus on BNB Chain"
+ ],
+ "Morpho on Ethereum borrow": [
+  "Borrow 10 USDT from Morpho",
+  "You receive: 10 USDT",
+  "You owe: 10 USDT, and interest",
+  "Paid to: Your own account",
+  "Through: Morpho on Ethereum"
+ ],
+ "Morpho vault supply": [
+  "Supply 10 USDC to Morpho",
+  "You send: 10 USDC",
+  "Belongs to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho vault withdrawal": [
+  "Withdraw 10 USDC from Morpho",
+  "You receive: 10 USDC",
+  "Paid to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho full vault withdrawal": [
+  "Withdraw USDC from Morpho, and what Softfork adds",
+  "You receive: USDC, for shares of yours\nThe transaction counts the shares, so Softfork works out the amount",
+  "Paid to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho collateral": [
+  "Supply 0.001 cbBTC to Morpho as collateral",
+  "You send: 0.001 cbBTC",
+  "For loans of: USDC",
+  "Belongs to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho collateral withdrawal": [
+  "Withdraw 0.001 cbBTC of collateral from Morpho",
+  "You receive: 0.001 cbBTC",
+  "For loans of: USDC",
+  "Paid to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho full collateral withdrawal": [
+  "Withdraw 0.01 WETH of collateral from Morpho",
+  "You receive: 0.01 WETH",
+  "For loans of: USDC",
+  "Paid to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho borrow": [
+  "Borrow 10 USDC from Morpho",
+  "You receive: 10 USDC",
+  "You owe: 10 USDC, and interest",
+  "Paid to: Your own account",
+  "Through: Morpho on Base"
+ ],
+ "Morpho repayment": [
+  "Repay 10 USDC to Morpho",
+  "You send: 10 USDC",
+  "Repays: Your own loan",
+  "Through: Morpho on Base"
+ ],
+ "Morpho full repayment": [
+  "Repay USDC to Morpho, and what Softfork adds",
+  "You send: USDC, for shares of your loan\nThe transaction counts the shares, so Softfork works out the amount",
+  "Repays: Your own loan",
+  "Through: Morpho on Base"
+ ],
+ "Lista vault deposit": [
+  "Supply 2 BNB to Lista Lending",
+  "You send: 2 BNB",
+  "Belongs to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista vault withdrawal": [
+  "Withdraw 2 BNB from Lista Lending",
+  "You receive: 2 BNB",
+  "Paid to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista full vault withdrawal": [
+  "Withdraw BNB from Lista Lending, and what Softfork adds",
+  "You receive: BNB, for shares of yours\nThe transaction counts the shares, so Softfork works out the amount",
+  "Paid to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista BTCB collateral": [
+  "Supply 0.001 BTCB to Lista Lending as collateral",
+  "You send: 0.001 BTCB",
+  "For loans of: USDC",
+  "Belongs to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista slisBNB collateral": [
+  "Supply 0.001 slisBNB to Lista Lending as collateral",
+  "You send: 0.001 slisBNB",
+  "For loans of: USDT",
+  "Belongs to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista collateral withdrawal": [
+  "Withdraw 0.001 slisBNB of collateral from Lista Lending",
+  "You receive: 0.001 slisBNB",
+  "For loans of: USDT",
+  "Paid to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista full collateral withdrawal": [
+  "Withdraw 0.01 BTCB of collateral from Lista Lending",
+  "You receive: 0.01 BTCB",
+  "For loans of: USDT",
+  "Paid to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista USDC loan": [
+  "Borrow 10 USDC from Lista Lending",
+  "You receive: 10 USDC",
+  "You owe: 10 USDC, and interest",
+  "Paid to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista USDT loan": [
+  "Borrow 10 USDT from Lista Lending",
+  "You receive: 10 USDT",
+  "You owe: 10 USDT, and interest",
+  "Paid to: Your own account",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista repayment": [
+  "Repay 10 USDT to Lista Lending",
+  "You send: 10 USDT",
+  "Repays: Your own loan",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lista full repayment": [
+  "Repay USDT to Lista Lending, and what Softfork adds",
+  "You send: USDT, for shares of your loan\nThe transaction counts the shares, so Softfork works out the amount",
+  "Repays: Your own loan",
+  "Through: Lista Lending on BNB Chain"
+ ],
+ "Lido stake": [
+  "Stake 1.5 ETH with Lido, and what Softfork adds",
+  "You send: 1.5 ETH",
+  "You receive: stETH, at Lido's own rate",
+  "Paid to: Your own account",
+  "Through: Lido on Ethereum"
+ ],
+ "Lido wrap": [
+  "Change 2 stETH into wstETH, and what Softfork adds",
+  "You send: 2 stETH",
+  "You receive: wstETH, at Lido's own rate",
+  "Paid to: Your own account",
+  "Through: Lido on Ethereum"
+ ],
+ "Lido unwrap": [
+  "Change 1 wstETH into stETH, and what Softfork adds",
+  "You send: 1 wstETH",
+  "You receive: stETH, at Lido's own rate",
+  "Paid to: Your own account",
+  "Through: Lido on Ethereum"
+ ],
+ "Lido withdrawal request": [
+  "Unstake 1 stETH from Lido, and what Softfork adds",
+  "You send: 1 stETH",
+  "You receive: ETH later, which you then claim",
+  "Claimed by: Your own account",
+  "Through: Lido on Ethereum"
+ ],
+ "Lido claim": [
+  "Claim your ETH from Lido, and what Softfork adds",
+  "You receive: The ETH of your request #123",
+  "Paid to: Your own account",
+  "Through: Lido on Ethereum"
+ ],
+ "Lista stake": [
+  "Stake 1.5 BNB with Lista, and what Softfork adds",
+  "You send: 1.5 BNB",
+  "You receive: slisBNB, at Lista's own rate",
+  "Paid to: Your own account",
+  "Through: Lista on BNB Chain"
+ ],
+ "Lista withdrawal request": [
+  "Unstake 1 slisBNB from Lista, and what Softfork adds",
+  "You send: 1 slisBNB",
+  "You receive: BNB later, which you then claim",
+  "Claimed by: Your own account",
+  "Through: Lista on BNB Chain"
+ ],
+ "Lista claim": [
+  "Claim your BNB from Lista, and what Softfork adds",
+  "You receive: The BNB of your request #123",
+  "Paid to: Your own account",
+  "Through: Lista on BNB Chain"
+ ],
+ "ether.fi stake": [
+  "Stake 1.5 ETH with ether.fi, and what Softfork adds",
+  "You send: 1.5 ETH",
+  "You receive: eETH, at ether.fi's own rate",
+  "Paid to: Your own account",
+  "Through: ether.fi on Ethereum"
+ ],
+ "ether.fi wrap": [
+  "Change 2 eETH into weETH, and what Softfork adds",
+  "You send: 2 eETH",
+  "You receive: weETH, at ether.fi's own rate",
+  "Paid to: Your own account",
+  "Through: ether.fi on Ethereum"
+ ],
+ "ether.fi unwrap": [
+  "Change 1 weETH into eETH, and what Softfork adds",
+  "You send: 1 weETH",
+  "You receive: eETH, at ether.fi's own rate",
+  "Paid to: Your own account",
+  "Through: ether.fi on Ethereum"
+ ],
+ "ether.fi eETH withdrawal request": [
+  "Unstake 1 eETH from ether.fi, and what Softfork adds",
+  "You send: 1 eETH",
+  "You receive: ETH later, which you then claim",
+  "Claimed by: Your own account",
+  "Through: ether.fi on Ethereum"
+ ],
+ "ether.fi weETH withdrawal request": [
+  "Unstake 1 weETH from ether.fi, and what Softfork adds",
+  "You send: 1 weETH",
+  "You receive: ETH later, which you then claim",
+  "Claimed by: Your own account",
+  "Through: ether.fi on Ethereum"
+ ],
+ "ether.fi claim": [
+  "Claim your ETH from ether.fi, and what Softfork adds",
+  "You receive: The ETH of your request #123",
+  "Paid to: Your own account",
+  "Through: ether.fi on Ethereum"
+ ],
+ "Rocket Pool stake": [
+  "Stake 1.5 ETH with Rocket Pool, and what Softfork adds",
+  "You send: 1.5 ETH",
+  "You receive: rETH, at Rocket Pool's own rate",
+  "Paid to: Your own account",
+  "Through: Rocket Pool on Ethereum"
+ ],
+ "Rocket Pool withdrawal": [
+  "Change 2 rETH into ETH, and what Softfork adds",
+  "You send: 2 rETH",
+  "You receive: ETH, at Rocket Pool's own rate",
+  "Paid to: Your own account",
+  "Through: Rocket Pool on Ethereum"
+ ],
+ "Wormhole to BNB Chain": [
+  "Bridge 0.5 WETH to BNB Chain",
+  "You send: 0.5 WETH",
+  "You receive: 0.5 WETHwh on BNB Chain\nOnce you claim it there",
+  "Paid to: The same account on BNB Chain",
+  "Through: Wormhole on Ethereum"
+ ],
+ "Wormhole to Ethereum": [
+  "Bridge 0.25 WETHwh to Ethereum",
+  "You send: 0.25 WETHwh",
+  "You receive: 0.25 WETH on Ethereum\nOnce you claim it there",
+  "Paid to: The same account on Ethereum",
+  "Bridge fee: 0.001 BNB",
+  "Through: Wormhole on BNB Chain"
+ ],
+ "Wormhole claim on BNB Chain": [
+  "Claim 0.5 WETH from Wormhole",
+  "You receive: 0.5 WETH, bridged from Ethereum",
+  "Paid to: Your own account",
+  "Through: Wormhole on BNB Chain"
+ ],
+ "Wormhole claim on Ethereum": [
+  "Claim 0.25 WETH from Wormhole",
+  "You receive: 0.25 WETH",
+  "Paid to: Your own account",
+  "Through: Wormhole on Ethereum"
+ ],
+ "Curve swap": [
+  "Swap 100 DAI for USDC",
+  "You send: 100 DAI",
+  "You receive: 99.4502 USDC or more",
+  "Paid to: Your own account",
+  "Through: Curve 3pool on Ethereum"
+ ],
+ "Curve deposit": [
+  "Add to Curve 3pool",
+  "You send: 1,000 DAI",
+  "You send: 1,190.361443 USDC",
+  "You send: 778.313258 USDT",
+  "You receive: 2,920.62 of the pool's own token or more",
+  "Paid to: Your own account",
+  "Through: Curve 3pool on Ethereum"
+ ],
+ "Curve withdrawal": [
+  "Withdraw from Curve 3pool",
+  "You send: 100 of the pool's own token",
+  "You receive: 33.8148 DAI or more",
+  "You receive: 40.2518 USDC or more",
+  "You receive: 26.3185 USDT or more",
+  "Paid to: Your own account",
+  "Through: Curve 3pool on Ethereum"
+ ],
+ "Pendle buy": [
+  "Swap 1 wstETH for PT-stETH-2027",
+  "You send: 1 wstETH",
+  "You receive: 1.04708 PT-stETH-2027 or more",
+  "Paid to: Your own account",
+  "Through: Pendle on Ethereum"
+ ],
+ "Pendle sale": [
+  "Swap 1 PT-stETH-2027 for wstETH",
+  "You send: 1 PT-stETH-2027",
+  "You receive: 0.944021 wstETH or more",
+  "Paid to: Your own account",
+  "Through: Pendle on Ethereum"
+ ],
+ "Pendle redemption": [
+  "Swap 1 PT-stETH-2027 for wstETH",
+  "You send: 1 PT-stETH-2027",
+  "You receive: 0.94525 wstETH or more",
+  "Paid to: Your own account",
+  "Through: Pendle on Ethereum"
+ ],
+ "Sky USDS savings": [
+  "Supply 2 USDS to Sky",
+  "You send: 2 USDS",
+  "Belongs to: Your own account",
+  "Through: Sky on Ethereum"
+ ],
+ "Sky DAI withdrawal": [
+  "Withdraw 2 DAI from Sky",
+  "You receive: 2 DAI",
+  "Paid to: Your own account",
+  "Through: Sky on Ethereum"
+ ],
+ "Sky full USDS withdrawal": [
+  "Withdraw USDS from Sky, and what Softfork adds",
+  "You receive: USDS, for shares of yours\nThe transaction counts the shares, so Softfork works out the amount",
+  "Paid to: Your own account",
+  "Through: Sky on Ethereum"
+ ],
+ "Sky DAI to USDS": [
+  "Change 1.5 DAI into USDS, and what Softfork adds",
+  "You send: 1.5 DAI",
+  "You receive: USDS, at Sky's own rate",
+  "Paid to: Your own account",
+  "Through: Sky on Ethereum"
+ ],
+ "Sky USDS to DAI": [
+  "Change 1.5 USDS into DAI, and what Softfork adds",
+  "You send: 1.5 USDS",
+  "You receive: DAI, at Sky's own rate",
+  "Paid to: Your own account",
+  "Through: Sky on Ethereum"
+ ],
+ "SparkLend WETH supply": [
+  "Supply 0.5 WETH to SparkLend",
+  "You send: 0.5 WETH",
+  "Belongs to: Your own account",
+  "Through: SparkLend on Ethereum"
+ ],
+ "SparkLend USDS borrow": [
+  "Borrow 0.5 USDS from SparkLend",
+  "You receive: 0.5 USDS",
+  "You owe: 0.5 USDS, and interest",
+  "Paid to: Your own account",
+  "Through: SparkLend on Ethereum"
+ ],
+ "SparkLend full USDT repayment": [
+  "Repay all your USDT to SparkLend, and what Softfork adds",
+  "You send: All the USDT you owe there",
+  "Repays: Your own loan",
+  "Through: SparkLend on Ethereum"
+ ],
+ "SparkLend full WETH withdrawal": [
+  "Withdraw all your WETH from SparkLend, and what Softfork adds",
+  "You receive: All the WETH you have there",
+  "Paid to: Your own account",
+  "Through: SparkLend on Ethereum"
+ ],
+ "SparkLend wstETH collateral": [
+  "Let your wstETH on SparkLend back a loan",
+  "Your collateral: The wstETH you supplied can now be sold to repay your loan",
+  "Through: SparkLend on Ethereum"
+ ],
+ "Spark Savings USDC": [
+  "Supply 2 USDC to Spark Savings",
+  "You send: 2 USDC",
+  "Belongs to: Your own account",
+  "Through: Spark Savings on Ethereum"
+ ],
+ "Spark Savings full WETH withdrawal": [
+  "Withdraw WETH from Spark Savings, and what Softfork adds",
+  "You receive: WETH, for shares of yours\nThe transaction counts the shares, so Softfork works out the amount",
+  "Paid to: Your own account",
+  "Through: Spark Savings on Ethereum"
+ ]
+}

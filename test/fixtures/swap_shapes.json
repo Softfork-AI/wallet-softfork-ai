@@ -1,0 +1,104 @@
+[
+  {
+    "label": "orca SOL->USDC",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "swap_exact_in",
+      "protocol": "orca",
+      "inputAsset": "SOL",
+      "outputAsset": "USDC",
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": "118369",
+      "recipient": null,
+      "orcaTickArrays": [
+        -21472,
+        -21472,
+        -21472
+      ]
+    },
+    "transaction": "3c1ckDc3xkUUzmPbxyWJHFSpcqy4eCvv2a1TTucbx6FcmFfpsSCQJnmMshGAxPjpYtfYyXj1NgPxkiTBVXXD61BG5K6kZk8c4eYQyVw4rZRN9eQgzpZRPD2LMb4Q2YbYDo8hW6y2NrxioQCHt7XKmBmHYC6pQJejJXfYUcJsSQRUwymcLaBGijn2quvxc4YnvuWSvzVf35mJGtxGd7DEZbiUVkoDrTEzSGjJGoeCB4uDkPizXqj2NqrwG3JjWFaHagMBVJnnsFnVTiV462WXWJ3DzrmHb5iUAHxF7XZzmRoecN1Ceg3ebD6MVQ7UZNR1hdwBNqFgjStNum318Zo5hpG76Tx3EqHKMxhb91fxgNUmmfYyPbca3hycGTb7HP2i8VRs5jnUvNFD5yH1xXQwAbh5o7Zf54jPcBMazkp2a76u9DfdvN8N3beAfSM88fPgfNUF61cpjQV3Ryqg9zsYhS4XLcuFGmwB281rrBrzt1QTrd6sytUprrbnNY9ZhJ3SmnkwTFJAjoPAbMGFGRZt58QeFBJVkSdRAx5uBQ2STdU7yJ6ezutTYkPMPbRXpQMc2NRuyEKmjTvdei5929q9eCXUBiD9c9oKAcHuKMdWBJxTCnAfKnaJdnE7c74dDLAr7ZuCRTzkwYyTse5MWAHEowTR4UxBdYNBfqhT4rrGJqeELCHS2KbAjXYwrroyvuBzuGSQqFBonBVn8AL8Whb1aFLtURQMtHmRx3dyG67F6xLtXrp7TrBqVCpX6hUUkTuW6YaMcbzWjniushKhhtnRgCM6bPgnPBJJ2UhLqNHET8h4jjqdU1KD9czNxvTxZDy6aCQe67K3v3Tp4wUxkHmo73CHPvURL41CSshVpYqyBNK5vtj3sPEFXSm5bLJqruXzXRdDA22SedFP8UZBzs5GmgmsJRpG8gWhvxifKhZyLxWSiVUPjYSRBiaJfwkTRe3538fCQRCyTTg47jbvSPzgzDfCuLGb57YNbdToa3GqENDsVUVtqenE3dC4om8Ki1uU9tDMUhr3QemnG5Q3K2ZaTtWyQcxWBFW5vqHJwSR2xSvJZJzGY71LLH7xk"
+  },
+  {
+    "label": "orca USDC->SOL",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "swap_exact_in",
+      "protocol": "orca",
+      "inputAsset": "USDC",
+      "outputAsset": "SOL",
+      "amountAtomic": "3000000",
+      "minimumOutputAtomic": "24824944",
+      "recipient": null,
+      "orcaTickArrays": [
+        -21472,
+        -21472,
+        -21472
+      ]
+    },
+    "transaction": "33ytugREqHAPFipS2orDwb59zxCG6qGpfyYGAWwDunCHrrM2UtKMfFtB1jur2cGPJ4sqyjABo4mTsSagHxejENgQMK4U1EQfn3d174WnMrQNY6hyaxtE7JimXcMYfnEpKGW6u5QzGpUxxPncj3kCow34kRJEzskhH3vQksJWuYYqeJTNJb9aa8iZH9hLSnKRV4xEuckuErZzBY6qFKpGG7cBUTpmaBqSwJzmHcnPdcoWaYgjtHeveGjma1RcAMVb4n5ctY2f8QR1zavZJgjXnmnFBDRMbXaA9avcFHMGCiYRSw5ariixzsbEemdf9eusJ9P7HKiHLa4HYWgJAgBAsHYMkxhAk6ahxfTRrTaezWFXXgtPVQHiv7MtkbY1q6z7wzPoxYx39bmm43M281X8UvhjvNy6RPCWSuLVzqATogHcgFv1kxz65iNT5kHKGqd9cQvEK1oJUbUJA6LQJiVrKmU1vqCe9xe6yP1bp4YfVoY79A69oUmFp8K8tA8WYrD4eBVsf8VNesGKD1sW9tfF4gyfMNudiM6xiBLxQ4jjuJ5y3kU1Me9BBc9knrjzdjSdXp2jkSPLdzzP2KmQgLhjdBnAXk7sKZDEtGiq7EzjkSFvBtv8q9VYhxE27Y4NY1tkW6d87tUAHab5QK19D5Qpfzd3cgkCUZZrr5BEt5tFzjsRmyxqCF5nYJughUNHKhzqFig2p2UwJdgCBkqE1BWdeDPD9BWCt2y9XCpXJdwXaBXUDYMWPNYFT1A4ffhefMM1j9Aku7gUsvkRaGvsYj7c4osFNr9jcxWzpTVBVGqAKyuuDQF81nLSVnYKvQ2NjDK7cNGtTMATWUHcWjMbhpSpjf3ErDBo5yGJbHV6mjKN9VzTZmqsRVZcMqpjHidjhdreDAWhiQQNopyUNwJx1HXRmLejDCJFeJhTfkCK5uGS4JZuvFduSGvGTYL5FK2XVpPgmZmyAtuBESjiE7vqqG2L"
+  },
+  {
+    "label": "orca USDC->cbBTC",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "swap_exact_in",
+      "protocol": "orca",
+      "inputAsset": "USDC",
+      "outputAsset": "cbBTC",
+      "amountAtomic": "500000",
+      "minimumOutputAtomic": "588",
+      "recipient": null,
+      "orcaTickArrays": [
+        67232,
+        67232,
+        67232
+      ]
+    },
+    "transaction": "34rQmMSrkhtoUbNZgxszvsng4hLzKjGUMRYLSU17otxbH3yb8Zsjf8dHeZqt5vEzqAjAyZmK8pMogDFRubmhcu7QsjgqSxqg935WHREBsrm4MjnZ5Ser62j1gsYnGdhHC1iaBhXehfciyZZLWWotAk8rCAhU9HEaTZQgfKsmsaekXkfkWu5PdiTWkHVj91A4UzvBx8z5yk8HSxpr8W2N7HY2mgTdueGE6wrZwYZvFAPJxr4km3nsQqZeqcHfchS2WEEYosQEynd5TmJTp4EpcULcamYmbft59XdDgfvyefrG4Yja1iNYtqLKMkZ1BLJgjEZeEXrJLL57g4uf5K5RinaXrke1LiE7mnR91ha8ahrGz3FSdMAXydAg3Yxh4ZFwVs3Sk1yd6j9MhTEBUMpqLvGJEQotMoJFKeqLRcdhexAdjMCwxxAW8U7tPTLHPgvQ7bnDU5e2N9pR7Xh6BtXZveN6T4eovtNU8JTZ9UbokvhjuR6WPco5M3hY6iV16X4CXsCCyt5FSut6b51ZnBdXo5fvKcWSk9yKvsVMGQoBBfsc1yGAojnYmSaEiKfzakVcRyaDUH966BDkjXBuR5XckTnZTVj7sdXNhN1QGXrDkkbdxKDmseuzZ64icPhQ6gnCwQ42S5h7RVJsAXy5ffwmo9UKCGSmhgB44CKpp9fxVPyQJUfTYfm9DUUdnewpVkhHiR6qzaGxZyioswCuFLf1ipHdNNGokbLqiZX3Sez2bfuQNbcvAFzs4VN3pKuuZsAmh42LJbVaWSfEj6gocJqeTuw98bNHm"
+  },
+  {
+    "label": "raydium SOL->USDC",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "swap_exact_in",
+      "protocol": "raydium",
+      "inputAsset": "SOL",
+      "outputAsset": "USDC",
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": "117986",
+      "recipient": null,
+      "orcaTickArrays": null
+    },
+    "transaction": "4L4ovNSxsAnyUZoyJdEuWhy7rXgbXqtChZFxdYc5XKrTbSMxgtqzWK6U2gRAfe3YrZMdzwC6exWByq6WrrN7utGxLxU3pRJyCC3qHtAuzpmpMGco6WtbqknsNHGcWbUCxJtVC2hNj4sAR6Pv5TUSDTatXMZXNdC3gBd2jsZYC6njjQcaUqPux9D6KLcXz6qorCKQtiGysspd1jm649d7m34sAk1EiUCBJjHM4sWj6tvRYRxyawsqzoX7dKymqxuPuBZHgXpDHE7CQkV5hqeVWdFPbuDwCzPokAsawGFV75w67Fn9T3bGjB7XtbtANxSpkraKvYLrS5RUWwEfZM6W1Xy5ezSWnbGKnsFSfLsvC6Dyhb5uGynAEnvWvREkHhM6hnxYQbzXD6gVoDGLgR1i1qTB19jm2q4sf1sGgkiDhXRo5B9E4knNVdqSYtMMDcgkFKqgoNkezo2sCkY17Frs7HuvEsgy5M432NbjMUy1DBRpxfMAT629GZtMKfiS1t1mWHZUJad4XxWpuuuciqNno8LKkzbwVXHs3EymwJZRHogSGLKFXJSHK3qrs21Yv6dpy6qAREzkCqMaN8JK1vizP5J9bqpTACBVoUs6n8cTYXAbLWKojU5ojubAKH2NHGJtwdskAt27NTHDx3vwBtomw3MDCJHZkdFn4YdPgQecXaHT4Cm3w7zw3RqcxVf4NqX8SeWgXLMo34xaCSqvvjCr32AyZqwTEiN1nYKkSsGr581yVcS8u66qPnCBfyYTLtnTDWbTPbn58spezzj9mtFJFK4kDvNTNwgEATeDNErVyG1XUzbQopLwAptTbq9HJwZ9L1ZSXi9WaBXCCuv3LVRPpMEQMxqc9R1Q8uhcPtAHpZzxPQzTfoYMh5a7JG77ZivxP5nNQUouorPu2z2PRsCmNAQgnyoa7KaHhsAkzMMPheLkf5coQ5EHb7dXrJS7mJ71rh1EQTmFmSQhLteVqypmKbxSpd4kdhRryktfWR6"
+  },
+  {
+    "label": "raydium USDC->SOL",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "swap_exact_in",
+      "protocol": "raydium",
+      "inputAsset": "USDC",
+      "outputAsset": "SOL",
+      "amountAtomic": "3000000",
+      "minimumOutputAtomic": "24796240",
+      "recipient": null,
+      "orcaTickArrays": null
+    },
+    "transaction": "3d7jKWNUVa5bkt1gz7iWxCnfJYnqfYTRsvvcmjDyczvGgwuWzuwwA74T5VDrbH7EJs2dewgbhPys2E2W1EeTyMvJCBSFfKqFTJ6MR8hV4DmXEe6vAe4dsHASAtrioAePCVhxSXxCFvzxgdtjLREwA3dPwZ4QZ8wW5uvmksxSGPaQdsJj5ZVbAGYrruUQnM2FYLyDBLPpQKpqxiseKu5qpH7zeXL1yLNF8GziJkYU263Bc8nTxCYT5DPw2f1i87yyuZ7JLxxNuE5tW6bQ2buZRzyjfQaQwUe4PgnP6uSjH5EPENG4sMeqarVemX2ti8ZUjbp1817XQYdnVFqFWgRpC8U1avG3woNh46dfCJp1ExoNs3CqMB3F9Qaj1LWv9iXaj1VC4MLkGkK6Y6235VLUKtdfG3X4BkBN7HvSJPVsDfSMT5v1gJZcJ8qkFKWMKVGvxdis9CjJp9k2BFMZ1rXzrykWcqtoxiHnpe9SGQjoFDbHW1GyZ2xsLQB2aENgWjNxQUCh6tGo3RnEt5XpH5cikebjLDnXj2ueq6bF7CqXihkwh5B44LLdgeTesVfSzvfubJU284WiaonKEYh51ejxMC2wkcgdXDx2SnWW1ib6zZ48JVbykwAHwcB8FmDMpwmuybeSU2TbpiPELQM62CncqToLHPYrk6Hq5idn7NtBTf6QxdxvNHti3Hw3VNKrNh3eL8xHzPXwLHF35onZMNXc1mCiKDM3yeZhtseCxpYMv3H6bciwtBS4uGYneHcorsZ162zzx6varm4KdZ6v8Ms1JastMqanzxr6wj7pkcHwzt1r5oobYvBNwAkcJde1VeiASr4ULyJvfSry5shA3sCWyYU5XM9681S2QRphJnFRXcGAdHa6SjY9PUxvEER2nVhs8C"
+  },
+  {
+    "label": "raydium USDC->RAY",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "swap_exact_in",
+      "protocol": "raydium",
+      "inputAsset": "USDC",
+      "outputAsset": "RAY",
+      "amountAtomic": "500000",
+      "minimumOutputAtomic": "257017",
+      "recipient": null,
+      "orcaTickArrays": null
+    },
+    "transaction": "3eEK7ZUaPPFp8gpze1GGJS6a1QYRB31gKUaZieKPSrri8yGeZE3Cdt6KLknPdL3csb1vnTBmVcZjMhcZY9Kfgi282rj1Abz8oZxsPfKUPA1WTsAk9coLr884QpRUg7Bwv7y2XNayTM3vS8cJbHF72QPPtohT7Z4dASCqwZLMgShnWM3M1jHy1uabSfByBhQUw5tnsoHiTU1XJdTe3ZkZV6FvuLEzZc8mZQD9xgmyQVQSSsfCQKjQfs4cRUzS4rs1NcVCTFq6VuT2FSMAZkmnQerrCQX8ruj3jK9icEfAGeD3ZzowTuDccfpVCsnJDcZe8gZpy9kpvwCHyZJWz5djeSs3FhvjCtMH4mygF1hLNFJ93mptSSrZN73SCVZdpQhxouD5jwQjPiRvzvpyd3FcQrbdy4LmEpNsCQ2UaZiH9uojGRhvLWzaeXWjDEnBkBSqQ42daCnTo6EgeZQ6nkPaT3rbnB65RdFCcSqw6SEW4VcagSCmBH1UjkHWkenRkv926K9xtH8f9n4EQsWM1kgtjJTJjDBVmZH9WYQFkTFBbpSv3UPJCERkX2mkTiyc3YfC5wjGyixaF5cVB3riAMHDH7pZ6NmDCZi8YgWa9g6vJyokRz9mq6rTaQrEzH6xjXTkv3ouPwSGT53pB3SFgn2UGBGNsJkBHfKepvEbTw1CaUEHecjhQZbK4YZfS4qBeBchwiwvP8gLfgB"
+  }
+]

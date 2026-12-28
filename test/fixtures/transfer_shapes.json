@@ -1,0 +1,30 @@
+[
+  {
+    "label": "transfer SOL",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "transfer",
+      "protocol": null,
+      "inputAsset": "SOL",
+      "outputAsset": null,
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": null,
+      "recipient": "CstEMgSxrzGKCsb6eAJxLj4FYFyje3pnZruwavdqtX1s"
+    },
+    "transaction": "3md7BBV9wFjYGnMWcMNyAZcjca2HGfXWZkrU8vvho66z2sJMZFcx6HZdBiAddjo2kzgBv3uZoac3domBRjJJSXkbBvokxThZ5oh8T5ym9k6AXbRYtAAR6a3pECdz2pFCX2shi8b67K7xaxgjaG6NKCc7weD96HJ6GFJsnd4QgWjyuRJo8Tmki1UzaH238rTnHGVMXuf59RuLqDyLcQiAcoyuYjw8LGow3bAu7RhzA2zSdDY6cF2j9LdYXXtVD1YRGz5w4t7PuD6Y2dSKoMTHwQ3BWqr8sNWbp857D"
+  },
+  {
+    "label": "transfer USDC",
+    "source": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+    "policy": {
+      "capability": "transfer",
+      "protocol": null,
+      "inputAsset": "USDC",
+      "outputAsset": null,
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": null,
+      "recipient": "CstEMgSxrzGKCsb6eAJxLj4FYFyje3pnZruwavdqtX1s"
+    },
+    "transaction": "6LxhPQHpVUQQhm1HDTX6qppkYqhGHGey7T25D5RN5UD1VdA3Jw4NutHwBp18iqRGqnk4y4Jkz8G581vouzG5kpdp5HRvUxac76hkYk28e5n3663fu7UqGhXr2JmWe4FdU3VXg6KhZPZ53N2zFW1RS7M6V8HfErugpsdha1woXg8jnaYgneb8dckLBQqMXJXtEHmqapjwdJXq3RiEtzebk6iDHGeBJ3iCuKncYUh164LugL2GWc4pBHbjyF8Tfx7TtrnJuXAQHyHCohP5tshDQMMWpNQfjT6kTBwKRsFEYDTsiMfDCy6BqLLYmLFR2Trh5Spt2tycLkco2tkJ7VzV9wwtu2kFEhA2Y7Jf6z6cvXmxrfLy5GUwgFAupTam32BMcLhVbo2teLKG4hDqf1hV2XQBnmJySoG4qYQfVFJoBf2N5eVxnT99KVDSqnUaq8jnLyse2btbY9C2ikZjtb463XuFpLaV9uVQWFpRfrdKteuqpybXBcSNL7A1AzAWzAx2UPvsFvWyjEzaZ"
+  }
+]

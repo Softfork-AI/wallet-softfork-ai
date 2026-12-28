@@ -1,0 +1,646 @@
+{
+  "about": "Calls the page builds for transfers, lending, Lido, Lista, ether.fi, Wormhole, Curve, Pendle and Uniswap, each from its intent, the owner and the allowance the page read; a full lending repayment also from the debt the page read, a full Venus or Morpho vault withdrawal from the shares, a full Morpho repayment from both and a full Morpho collateral withdrawal from what is held; a Wormhole transfer also from the message fee the page read and the nonce it chose, and a claim from the follow-up Rust listed (its VAAs are Rust's test VAA with two signatures, sequence 100); a Curve, Pendle or Uniswap call also from the quote the page read (Curve's get_dy, or calc_token_amount of the deposit's amounts, Pendle's static router, Uniswap's QuoterV2), a Curve deposit from each coin's allowance and the pool's reserves, a withdrawal from the reserves and LP supply, and a Uniswap swap from the latest block's time. The page tests build exactly these; Rust tests check each against Rust's own encoders.",
+  "owner": "0x1111111111111111111111111111111111111111",
+  "cases": [
+    {
+      "name": "ETH transfer", "allowance": null,
+      "intent": {"capability": "transfer", "chain": "evm", "protocol": null, "inputAsset": "ETH", "outputAsset": null, "amount": "0.5", "recipient": "0x2222222222222222222222222222222222222222", "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x2222222222222222222222222222222222222222", "data": "0x", "value": "0x6f05b59d3b20000", "chainId": 1}
+    },
+    {
+      "name": "USDC transfer", "allowance": null,
+      "intent": {"capability": "transfer", "chain": "evm", "protocol": null, "inputAsset": "USDC", "outputAsset": null, "amount": "1.5", "recipient": "0x2222222222222222222222222222222222222222", "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0xa9059cbb0000000000000000000000002222222222222222222222222222222222222222000000000000000000000000000000000000000000000000000000000016e360", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave supply", "allowance": "10000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x617ba037000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48000000000000000000000000000000000000000000000000000000000098968000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave supply approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b300000000000000000000000087870bca3f3fd6335c3f4ce8392d69350b4fa4e20000000000000000000000000000000000000000000000000000000000989680", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x69328dec000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000000000000000000000000000000000000009896800000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave borrow", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0xa415bcad000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000005f5e100000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave repayment", "allowance": "100000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x573ade81000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000005f5e10000000000000000000000000000000000000000000000000000000000000000020000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave repayment approval", "allowance": "99999999",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b300000000000000000000000087870bca3f3fd6335c3f4ce8392d69350b4fa4e20000000000000000000000000000000000000000000000000000000005f5e100", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave full repayment approval", "allowance": "0", "debt": "200000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b300000000000000000000000087870bca3f3fd6335c3f4ce8392d69350b4fa4e2000000000000000000000000000000000000000000000000000000000bfb0440", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave full repayment", "allowance": "201000000", "debt": "200000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x573ade81000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000020000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave full withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x69328dec000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave collateral on", "allowance": null,
+      "intent": {"capability": "collateralize", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x5a3b74b9000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000000000001", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Aave collateral off", "allowance": null,
+      "intent": {"capability": "uncollateralize", "chain": "evm", "protocol": "aave", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", "data": "0x5a3b74b9000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound supply", "allowance": "10000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf2b9fdb8000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000000989680", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound supply approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b3000000000000000000000000c3d688b66703497daa19211eedff47f25384cdc30000000000000000000000000000000000000000000000000000000000989680", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf3fef3a3000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000000989680", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound borrow", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf3fef3a3000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000005f5e100", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound repayment", "allowance": "100000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf2b9fdb8000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000005f5e100", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound repayment approval", "allowance": "0",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b3000000000000000000000000c3d688b66703497daa19211eedff47f25384cdc30000000000000000000000000000000000000000000000000000000005f5e100", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound full repayment", "allowance": "1010000000", "debt": "1000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "compound", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf2b9fdb8000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound collateral", "allowance": "100000000000000000",
+      "intent": {"capability": "collateralize", "chain": "evm", "protocol": "compound", "inputAsset": "WETH", "outputAsset": null, "amount": "0.1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf2b9fdb8000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000000000000000000000000000000000000000000000000016345785d8a0000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound collateral approval", "allowance": "0",
+      "intent": {"capability": "collateralize", "chain": "evm", "protocol": "compound", "inputAsset": "WETH", "outputAsset": null, "amount": "0.1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", "data": "0x095ea7b3000000000000000000000000c3d688b66703497daa19211eedff47f25384cdc3000000000000000000000000000000000000000000000000016345785d8a0000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Compound collateral withdrawal", "allowance": null,
+      "intent": {"capability": "uncollateralize", "chain": "evm", "protocol": "compound", "inputAsset": "WETH", "outputAsset": null, "amount": "0.1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc3d688b66703497daa19211eedff47f25384cdc3", "data": "0xf3fef3a3000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000000000000000000000000000000000000000000000000016345785d8a0000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Venus supply", "allowance": "10000000000000000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd5840cd36d94d7229439859c0112a4185bc0255", "data": "0xa0712d680000000000000000000000000000000000000000000000008ac7230489e80000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus supply approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x55d398326f99059ff775485246999027b3197955", "data": "0x095ea7b3000000000000000000000000fd5840cd36d94d7229439859c0112a4185bc02550000000000000000000000000000000000000000000000008ac7230489e80000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus BNB supply", "allowance": null,
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "venus", "inputAsset": "BNB", "outputAsset": null, "amount": "0.1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa07c5b74c9b40447a954e1466938b865b6bbea36", "data": "0x1249c58b", "value": "0x16345785d8a0000", "chainId": 56}
+    },
+    {
+      "name": "Venus withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd5840cd36d94d7229439859c0112a4185bc0255", "data": "0x852a12e30000000000000000000000000000000000000000000000008ac7230489e80000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus full withdrawal", "allowance": null, "shares": "4000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd5840cd36d94d7229439859c0112a4185bc0255", "data": "0xdb006a75000000000000000000000000000000000000000000000000000003a352944000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus borrow", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd5840cd36d94d7229439859c0112a4185bc0255", "data": "0xc5ebeaec0000000000000000000000000000000000000000000000056bc75e2d63100000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus repayment", "allowance": "100000000000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "100", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd5840cd36d94d7229439859c0112a4185bc0255", "data": "0x0e7527020000000000000000000000000000000000000000000000056bc75e2d63100000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus full repayment approval", "allowance": "0", "debt": "200000000000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x55d398326f99059ff775485246999027b3197955", "data": "0x095ea7b3000000000000000000000000fd5840cd36d94d7229439859c0112a4185bc025500000000000000000000000000000000000000000000000ae56f730e6d840000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus full repayment", "allowance": "201000000000000000000", "debt": "200000000000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd5840cd36d94d7229439859c0112a4185bc0255", "data": "0x0e752702ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus BNB repayment", "allowance": null,
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "venus", "inputAsset": "BNB", "outputAsset": null, "amount": "0.1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa07c5b74c9b40447a954e1466938b865b6bbea36", "data": "0x4e4d9fea", "value": "0x16345785d8a0000", "chainId": 56}
+    },
+    {
+      "name": "Venus full BNB repayment", "allowance": null, "debt": "200000000000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "venus", "inputAsset": "BNB", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x5efa1e46f4fd738ff721f5aebc895b970f13e8a1", "data": "0x9f35c3d50000000000000000000000001111111111111111111111111111111111111111", "value": "0xada55474b81340000", "chainId": 56}
+    },
+    {
+      "name": "Venus collateral on", "allowance": null,
+      "intent": {"capability": "collateralize", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd36e2c2a6789db23113685031d7f16329158384", "data": "0xc299823800000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000fd5840cd36d94d7229439859c0112a4185bc0255", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Venus collateral off", "allowance": null,
+      "intent": {"capability": "uncollateralize", "chain": "evm", "protocol": "venus", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfd36e2c2a6789db23113685031d7f16329158384", "data": "0xede4edd0000000000000000000000000fd5840cd36d94d7229439859c0112a4185bc0255", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Morpho on Ethereum vault supply approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "morpho", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "steakhouse USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xdac17f958d2ee523a2206206994597c13d831ec7", "data": "0x095ea7b3000000000000000000000000beef003c68896c7d2c3c60d363e8d71a49ab2bf90000000000000000000000000000000000000000000000000000000000989680", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Morpho on Ethereum borrow", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "morpho", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "wstETH/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x50d8cd4b000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec70000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca000000000000000000000000095db30fab9a3754e42423000df27732cb2396992000000000000000000000000870ac11d48b15db9a138cf899d20f13f79ba00bc0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000000000000989680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Morpho vault supply", "allowance": "10000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "steakhouse", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9", "data": "0x6e553f6500000000000000000000000000000000000000000000000000000000009896800000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho vault supply approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "steakhouse", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "data": "0x095ea7b3000000000000000000000000beef0e0834849acc03f0089f01f4f1eeb06873c90000000000000000000000000000000000000000000000000000000000989680", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho vault withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "gauntlet", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x050ce30b927da55177a4914ec73480238bad56f0", "data": "0xb460af94000000000000000000000000000000000000000000000000000000000098968000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho full vault withdrawal", "allowance": null, "shares": "1000000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "gauntlet", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x050ce30b927da55177a4914ec73480238bad56f0", "data": "0xba08765200000000000000000000000000000000000000000000003635c9adc5dea0000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho collateral", "allowance": "100000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "morpho", "inputAsset": "cbBTC", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "cbBTC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x238d6579000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b900000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad6000000000000000000000000000000000000000000000000000000000000000186a0000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho collateral approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "morpho", "inputAsset": "WETH", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "WETH", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x4200000000000000000000000000000000000006", "data": "0x095ea7b3000000000000000000000000bbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb00000000000000000000000000000000000000000000000000038d7ea4c68000", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho collateral withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "morpho", "inputAsset": "cbBTC", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "cbBTC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x8720316d000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b900000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad6000000000000000000000000000000000000000000000000000000000000000186a000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho full collateral withdrawal", "allowance": null, "held": "10000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "morpho", "inputAsset": "WETH", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "WETH", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x8720316d000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000004200000000000000000000000000000000000006000000000000000000000000fea2d58cefcb9fcb597723c6bae66ffe4193afe400000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad60000000000000000000000000000000000000000000000000000002386f26fc1000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho borrow", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "cbBTC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x50d8cd4b000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b900000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000000000000989680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho repayment", "allowance": "10000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "WETH", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x20b76e81000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000004200000000000000000000000000000000000006000000000000000000000000fea2d58cefcb9fcb597723c6bae66ffe4193afe400000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad6000000000000000000000000000000000000000000000000000000000000009896800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho full repayment approval", "allowance": "0", "debt": "200000000", "shares": "160000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "cbBTC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "data": "0x095ea7b3000000000000000000000000bbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb000000000000000000000000000000000000000000000000000000000bfb0440", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Morpho full repayment", "allowance": "201000000", "debt": "200000000", "shares": "160000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "morpho", "inputAsset": "USDC", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "base", "side": "cbBTC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", "data": "0x20b76e81000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b900000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009184e72a0000000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 8453}
+    },
+    {
+      "name": "Lista vault deposit", "allowance": null,
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "lista_lending", "inputAsset": "BNB", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "gauntlet", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x367384c54756a25340c63057d87ea22d47fd5701", "data": "0xf340fa010000000000000000000000001111111111111111111111111111111111111111", "value": "0x1bc16d674ec80000", "chainId": 56}
+    },
+    {
+      "name": "Lista vault withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista_lending", "inputAsset": "BNB", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "gauntlet", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x367384c54756a25340c63057d87ea22d47fd5701", "data": "0xb460af940000000000000000000000000000000000000000000000001bc16d674ec8000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista full vault withdrawal", "allowance": null, "shares": "10000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista_lending", "inputAsset": "BNB", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "gauntlet", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x367384c54756a25340c63057d87ea22d47fd5701", "data": "0xba0876520000000000000000000000000000000000000000000000008ac7230489e8000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista BTCB collateral", "allowance": "1000000000000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "lista_lending", "inputAsset": "BTCB", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "BTCB/USDC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c", "data": "0x238d65790000000000000000000000008ac76a51cc950d9822d68b83fe1ad97b32cd580d0000000000000000000000007130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c000000000000000000000000f3afd82a4071f272f403dc176916141f44e6c750000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec50000000000000000000000000000000000000000000000000000000038d7ea4c68000000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista slisBNB collateral approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "lista_lending", "inputAsset": "slisBNB", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "slisBNB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b", "data": "0x095ea7b300000000000000000000000033f7a980a246f9b8fea2254e3065576e127d4d5f00000000000000000000000000000000000000000000000000038d7ea4c68000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista slisBNB collateral", "allowance": "1000000000000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "lista_lending", "inputAsset": "slisBNB", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "slisBNB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x33f7a980a246f9b8fea2254e3065576e127d4d5f", "data": "0x238d657900000000000000000000000055d398326f99059ff775485246999027b3197955000000000000000000000000b0b84d294e0c75a6abe60171b70edeb2efd14a1b00000000000000000000000021650e416dc6c89486b2e654c86cc2c36c597b58000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec50000000000000000000000000000000000000000000000000000000038d7ea4c68000000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista collateral withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista_lending", "inputAsset": "slisBNB", "outputAsset": null, "amount": "0.001", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "slisBNB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x33f7a980a246f9b8fea2254e3065576e127d4d5f", "data": "0x8720316d00000000000000000000000055d398326f99059ff775485246999027b3197955000000000000000000000000b0b84d294e0c75a6abe60171b70edeb2efd14a1b00000000000000000000000021650e416dc6c89486b2e654c86cc2c36c597b58000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec50000000000000000000000000000000000000000000000000000000038d7ea4c6800000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista full collateral withdrawal", "allowance": null, "held": "10000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista_lending", "inputAsset": "BTCB", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "BTCB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c", "data": "0x8720316d00000000000000000000000055d398326f99059ff775485246999027b31979550000000000000000000000007130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c000000000000000000000000f3afd82a4071f272f403dc176916141f44e6c750000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec500000000000000000000000000000000000000000000000000000002386f26fc1000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista USDC loan", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "lista_lending", "inputAsset": "USDC", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "BTCB/USDC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c", "data": "0x50d8cd4b0000000000000000000000008ac76a51cc950d9822d68b83fe1ad97b32cd580d0000000000000000000000007130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c000000000000000000000000f3afd82a4071f272f403dc176916141f44e6c750000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec5000000000000000000000000000000000000000000000000000008ac7230489e80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista USDT loan", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "lista_lending", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "slisBNB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c", "data": "0x50d8cd4b00000000000000000000000055d398326f99059ff775485246999027b3197955000000000000000000000000b0b84d294e0c75a6abe60171b70edeb2efd14a1b00000000000000000000000021650e416dc6c89486b2e654c86cc2c36c597b58000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec5000000000000000000000000000000000000000000000000000008ac7230489e80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista repayment", "allowance": "10000000000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "lista_lending", "inputAsset": "USDT", "outputAsset": null, "amount": "10", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "slisBNB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c", "data": "0x20b76e8100000000000000000000000055d398326f99059ff775485246999027b3197955000000000000000000000000b0b84d294e0c75a6abe60171b70edeb2efd14a1b00000000000000000000000021650e416dc6c89486b2e654c86cc2c36c597b58000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec5000000000000000000000000000000000000000000000000000008ac7230489e800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista full repayment approval", "allowance": "0", "debt": "200000000000000000000", "shares": "160000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "lista_lending", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "BTCB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x55d398326f99059ff775485246999027b3197955", "data": "0x095ea7b30000000000000000000000008f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c00000000000000000000000000000000000000000000000ae56f730e6d840000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista full repayment", "allowance": "201000000000000000000", "debt": "200000000000000000000", "shares": "160000000000000",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "lista_lending", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": "BTCB/USDT", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c", "data": "0x20b76e8100000000000000000000000055d398326f99059ff775485246999027b31979550000000000000000000000007130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c000000000000000000000000f3afd82a4071f272f403dc176916141f44e6c750000000000000000000000000fe7dae87ebb11a7beb9f534bb23267992d9cde7c0000000000000000000000000000000000000000000000000b1a2bc2ec500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009184e72a0000000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000001200000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lido stake", "allowance": null,
+      "intent": {"capability": "stake", "chain": "evm", "protocol": "lido", "inputAsset": "ETH", "outputAsset": "stETH", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84", "data": "0xa1903eab0000000000000000000000000000000000000000000000000000000000000000", "value": "0x14d1120d7b160000", "chainId": 1}
+    },
+    {
+      "name": "Lido wrap", "allowance": "2000000000000000000",
+      "intent": {"capability": "wrap", "chain": "evm", "protocol": "lido", "inputAsset": "stETH", "outputAsset": "wstETH", "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0", "data": "0xea598cb00000000000000000000000000000000000000000000000001bc16d674ec80000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Lido wrap approval", "allowance": "0",
+      "intent": {"capability": "wrap", "chain": "evm", "protocol": "lido", "inputAsset": "stETH", "outputAsset": "wstETH", "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84", "data": "0x095ea7b30000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca00000000000000000000000000000000000000000000000001bc16d674ec80000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Lido unwrap", "allowance": null,
+      "intent": {"capability": "unwrap", "chain": "evm", "protocol": "lido", "inputAsset": "wstETH", "outputAsset": "stETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0", "data": "0xde0e9a3e0000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Lido withdrawal request", "allowance": "1000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lido", "inputAsset": "stETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x889edc2edab5f40e902b864ad4d7ade8e412f9b1", "data": "0xd66810420000000000000000000000000000000000000000000000000000000000000040000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Lido withdrawal request approval", "allowance": "999999999999999999",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lido", "inputAsset": "stETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84", "data": "0x095ea7b3000000000000000000000000889edc2edab5f40e902b864ad4d7ade8e412f9b10000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Lido claim", "allowance": null,
+      "followUp": {"kind": "lido_withdrawal", "requestId": "123", "stethAtomic": "1000000000000000000", "claimableEthAtomic": "990000000000000000", "state": "claimable", "detail": "Lido finalized this request. Review its ETH claim."},
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lido", "inputAsset": "stETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x889edc2edab5f40e902b864ad4d7ade8e412f9b1", "data": "0xf8444436000000000000000000000000000000000000000000000000000000000000007b", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Lista stake", "allowance": null,
+      "intent": {"capability": "stake", "chain": "evm", "protocol": "lista", "inputAsset": "BNB", "outputAsset": "slisBNB", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x1adb950d8bb3da4be104211d5ab038628e477fe6", "data": "0xd0e30db0", "value": "0x14d1120d7b160000", "chainId": 56}
+    },
+    {
+      "name": "Lista withdrawal request", "allowance": "1000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista", "inputAsset": "slisBNB", "outputAsset": "BNB", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x1adb950d8bb3da4be104211d5ab038628e477fe6", "data": "0x745400c90000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista withdrawal request approval", "allowance": "999999999999999999",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista", "inputAsset": "slisBNB", "outputAsset": "BNB", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b", "data": "0x095ea7b30000000000000000000000001adb950d8bb3da4be104211d5ab038628e477fe60000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Lista claim", "allowance": null,
+      "followUp": {"kind": "lista_withdrawal", "requestId": "123", "bnbAtomic": "1040000000000000000", "state": "claimable", "detail": "Lista released this BNB. Review its claim."},
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "lista", "inputAsset": "slisBNB", "outputAsset": "BNB", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x1adb950d8bb3da4be104211d5ab038628e477fe6", "data": "0x916082e5000000000000000000000000000000000000000000000000000000000000007b", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "ether.fi stake", "allowance": null,
+      "intent": {"capability": "stake", "chain": "evm", "protocol": "etherfi", "inputAsset": "ETH", "outputAsset": "eETH", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x308861a430be4cce5502d0a12724771fc6daf216", "data": "0xd0e30db0", "value": "0x14d1120d7b160000", "chainId": 1}
+    },
+    {
+      "name": "ether.fi wrap", "allowance": "2000000000000000000",
+      "intent": {"capability": "wrap", "chain": "evm", "protocol": "etherfi", "inputAsset": "eETH", "outputAsset": "weETH", "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee", "data": "0xea598cb00000000000000000000000000000000000000000000000001bc16d674ec80000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi wrap approval", "allowance": "0",
+      "intent": {"capability": "wrap", "chain": "evm", "protocol": "etherfi", "inputAsset": "eETH", "outputAsset": "weETH", "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x35fa164735182de50811e8e2e824cfb9b6118ac2", "data": "0x095ea7b3000000000000000000000000cd5fe23c85820f7b72d0926fc9b05b43e359b7ee0000000000000000000000000000000000000000000000001bc16d674ec80000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi unwrap", "allowance": null,
+      "intent": {"capability": "unwrap", "chain": "evm", "protocol": "etherfi", "inputAsset": "weETH", "outputAsset": "eETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee", "data": "0xde0e9a3e0000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi eETH withdrawal request", "allowance": "1000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "etherfi", "inputAsset": "eETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x308861a430be4cce5502d0a12724771fc6daf216", "data": "0x397a1b2800000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi eETH withdrawal request approval", "allowance": "999999999999999999",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "etherfi", "inputAsset": "eETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x35fa164735182de50811e8e2e824cfb9b6118ac2", "data": "0x095ea7b3000000000000000000000000308861a430be4cce5502d0a12724771fc6daf2160000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi weETH withdrawal request", "allowance": "1000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "etherfi", "inputAsset": "weETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfbfe6b9cee0e555bad7e2e7309effc75200cbe38", "data": "0xccc143b80000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi weETH withdrawal request approval", "allowance": "999999999999999999",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "etherfi", "inputAsset": "weETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee", "data": "0x095ea7b3000000000000000000000000fbfe6b9cee0e555bad7e2e7309effc75200cbe380000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "ether.fi claim", "allowance": null,
+      "followUp": {"kind": "etherfi_withdrawal", "requestId": "123", "ethAtomic": "1000000000000000000", "state": "claimable", "detail": "ether.fi released this ETH. Review its claim."},
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "etherfi", "inputAsset": "eETH", "outputAsset": "ETH", "amount": "1", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x7d5706f6ef3f89b3951e23e557cdfbc3239d4e2c", "data": "0xb13acedd000000000000000000000000000000000000000000000000000000000000007b", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Rocket Pool stake", "allowance": null,
+      "intent": {"capability": "stake", "chain": "evm", "protocol": "rocketpool", "inputAsset": "ETH", "outputAsset": "rETH", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xce15294273cfb9d9b628f4d61636623decdf4fdc", "data": "0xd0e30db0", "value": "0x14d1120d7b160000", "chainId": 1}
+    },
+    {
+      "name": "Rocket Pool withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "rocketpool", "inputAsset": "rETH", "outputAsset": "ETH", "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xae78736cd615f374d3085123a210448e74fc6393", "data": "0x42966c680000000000000000000000000000000000000000000000001bc16d674ec80000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Wormhole to BNB Chain", "allowance": "500000000000000000", "nonce": 3735928559, "messageFee": "0",
+      "intent": {"capability": "bridge", "chain": "evm", "protocol": "wormhole", "inputAsset": "WETH", "outputAsset": "WETHwh", "amount": "0.5", "recipient": "0x1111111111111111111111111111111111111111", "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x3ee18b2214aff97000d974cf647e7c347e8fa585", "data": "0x0f5287b0000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc200000000000000000000000000000000000000000000000006f05b59d3b2000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000deadbeef", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Wormhole to BNB Chain approval", "allowance": "0", "nonce": 3735928559, "messageFee": "0",
+      "intent": {"capability": "bridge", "chain": "evm", "protocol": "wormhole", "inputAsset": "WETH", "outputAsset": "WETHwh", "amount": "0.5", "recipient": "0x1111111111111111111111111111111111111111", "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", "data": "0x095ea7b30000000000000000000000003ee18b2214aff97000d974cf647e7c347e8fa58500000000000000000000000000000000000000000000000006f05b59d3b20000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Wormhole to Ethereum", "allowance": "250000000000000000", "nonce": 4294967295, "messageFee": "1000000000000000",
+      "intent": {"capability": "bridge", "chain": "evm", "protocol": "wormhole", "inputAsset": "WETHwh", "outputAsset": "WETH", "amount": "0.25", "recipient": "0x1111111111111111111111111111111111111111", "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xb6f6d86a8f9879a9c87f643768d9efc38c1da6e7", "data": "0x0f5287b00000000000000000000000004db5a66e937a9f4473fa95b1caf1d1e1d62e29ea00000000000000000000000000000000000000000000000003782dace9d9000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff", "value": "0x38d7ea4c68000", "chainId": 56}
+    },
+    {
+      "name": "Wormhole to Ethereum approval", "allowance": "249999999999999999", "nonce": 4294967295, "messageFee": "1000000000000000",
+      "intent": {"capability": "bridge", "chain": "evm", "protocol": "wormhole", "inputAsset": "WETHwh", "outputAsset": "WETH", "amount": "0.25", "recipient": "0x1111111111111111111111111111111111111111", "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x4db5a66e937a9f4473fa95b1caf1d1e1d62e29ea", "data": "0x095ea7b3000000000000000000000000b6f6d86a8f9879a9c87f643768d9efc38c1da6e700000000000000000000000000000000000000000000000003782dace9d90000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Wormhole claim on BNB Chain", "allowance": null, "nonce": 3735928559,
+      "followUp": {"kind": "wormhole", "sourceChainId": 1, "destinationChainId": 56, "asset": "WETH", "amountAtomic": "500000000000000000", "vaaHex": "0x0100000004020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006553f100deadbeef00020000000000000000000000003ee18b2214aff97000d974cf647e7c347e8fa585000000000000006401010000000000000000000000000000000000000000000000000000000002faf080000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20002000000000000000000000000111111111111111111111111111111111111111100040000000000000000000000000000000000000000000000000000000000000000", "state": "claimable", "detail": "Ready for destination wallet approval"},
+      "intent": {"capability": "bridge", "chain": "evm", "protocol": "wormhole", "inputAsset": "WETH", "outputAsset": "WETHwh", "amount": "0.5", "recipient": "0x1111111111111111111111111111111111111111", "maxSlippageBps": null, "bridgeNetwork": "bsc", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xb6f6d86a8f9879a9c87f643768d9efc38c1da6e7", "data": "0xc6878519000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000001420100000004020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006553f100deadbeef00020000000000000000000000003ee18b2214aff97000d974cf647e7c347e8fa585000000000000006401010000000000000000000000000000000000000000000000000000000002faf080000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20002000000000000000000000000111111111111111111111111111111111111111100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 56}
+    },
+    {
+      "name": "Wormhole claim on Ethereum", "allowance": null, "nonce": 4294967295,
+      "followUp": {"kind": "wormhole", "sourceChainId": 56, "destinationChainId": 1, "asset": "WETHwh", "amountAtomic": "250000000000000000", "vaaHex": "0x0100000004020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006553f100ffffffff0004000000000000000000000000b6f6d86a8f9879a9c87f643768d9efc38c1da6e70000000000000064010100000000000000000000000000000000000000000000000000000000017d7840000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20002000000000000000000000000111111111111111111111111111111111111111100020000000000000000000000000000000000000000000000000000000000000000", "state": "claimable", "detail": "Ready for destination wallet approval"},
+      "intent": {"capability": "bridge", "chain": "evm", "protocol": "wormhole", "inputAsset": "WETHwh", "outputAsset": "WETH", "amount": "0.25", "recipient": "0x1111111111111111111111111111111111111111", "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x3ee18b2214aff97000d974cf647e7c347e8fa585", "data": "0xc6878519000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000001420100000004020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006553f100ffffffff0004000000000000000000000000b6f6d86a8f9879a9c87f643768d9efc38c1da6e70000000000000064010100000000000000000000000000000000000000000000000000000000017d7840000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc20002000000000000000000000000111111111111111111111111111111111111111100020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve swap", "allowance": "100000000000000000000", "quote": "99950000",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "USDC", "amount": "100", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", "data": "0x3df02124000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000056bc75e2d631000000000000000000000000000000000000000000000000000000000000005ed7d8a", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve swap approval", "allowance": "0", "quote": "99950000",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "USDC", "amount": "100", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x6b175474e89094c44da98b954eedeac495271d0f", "data": "0x095ea7b3000000000000000000000000bebc44782c7db0a1a60cb6fe97d0b483032ff1c70000000000000000000000000000000000000000000000056bc75e2d63100000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve USDT swap reset", "allowance": "1000000", "quote": "49990000",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "curve", "inputAsset": "USDT", "outputAsset": "USDC", "amount": "50", "recipient": null, "maxSlippageBps": 30, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xdac17f958d2ee523a2206206994597c13d831ec7", "data": "0x095ea7b3000000000000000000000000bebc44782c7db0a1a60cb6fe97d0b483032ff1c70000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve deposit", "allowances": ["1000000000000000000000", "1190361443", "778313258"], "reserves": ["51234567890123456789012345", "60987654321098", "39876543210987"], "quote": "2950123456789012345678",
+      "intent": {"capability": "add_liquidity", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "3CRV", "amount": "1000", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", "data": "0x4515cef300000000000000000000000000000000000000000000003635c9adc5dea000000000000000000000000000000000000000000000000000000000000046f37963000000000000000000000000000000000000000000000000000000002e641e2a00000000000000000000000000000000000000000000009e53c684fd89f8388d", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve deposit DAI approval", "allowances": ["0", "0", "0"], "reserves": ["51234567890123456789012345", "60987654321098", "39876543210987"], "quote": "2950123456789012345678",
+      "intent": {"capability": "add_liquidity", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "3CRV", "amount": "1000", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x6b175474e89094c44da98b954eedeac495271d0f", "data": "0x095ea7b3000000000000000000000000bebc44782c7db0a1a60cb6fe97d0b483032ff1c700000000000000000000000000000000000000000000003635c9adc5dea00000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve deposit USDC approval", "allowances": ["1000000000000000000000", "0", "0"], "reserves": ["51234567890123456789012345", "60987654321098", "39876543210987"], "quote": "2950123456789012345678",
+      "intent": {"capability": "add_liquidity", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "3CRV", "amount": "1000", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b3000000000000000000000000bebc44782c7db0a1a60cb6fe97d0b483032ff1c70000000000000000000000000000000000000000000000000000000046f37966", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve deposit USDT approval", "allowances": ["1000000000000000000000", "1190361446", "0"], "reserves": ["51234567890123456789012345", "60987654321098", "39876543210987"], "quote": "2950123456789012345678",
+      "intent": {"capability": "add_liquidity", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "3CRV", "amount": "1000", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xdac17f958d2ee523a2206206994597c13d831ec7", "data": "0x095ea7b3000000000000000000000000bebc44782c7db0a1a60cb6fe97d0b483032ff1c7000000000000000000000000000000000000000000000000000000002e641e25", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve deposit USDT reset", "allowances": ["1000000000000000000000", "1190361446", "1000000"], "reserves": ["51234567890123456789012345", "60987654321098", "39876543210987"], "quote": "2950123456789012345678",
+      "intent": {"capability": "add_liquidity", "chain": "evm", "protocol": "curve", "inputAsset": "DAI", "outputAsset": "3CRV", "amount": "1000", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xdac17f958d2ee523a2206206994597c13d831ec7", "data": "0x095ea7b3000000000000000000000000bebc44782c7db0a1a60cb6fe97d0b483032ff1c70000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Curve withdrawal", "reserves": ["51234567890123456789012345", "60987654321098", "39876543210987"], "supply": "150000000000000000000000000",
+      "intent": {"capability": "remove_liquidity", "chain": "evm", "protocol": "curve", "inputAsset": "3CRV", "outputAsset": "DAI+USDC+USDT", "amount": "100", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", "data": "0xecb586a50000000000000000000000000000000000000000000000056bc75e2d63100000000000000000000000000000000000000000000000000001d5465ae8a98d790800000000000000000000000000000000000000000000000000000000026631cb00000000000000000000000000000000000000000000000000000000019196b6", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Pendle buy", "allowance": "1000000000000000000", "quote": "1052345678901234567",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "pendle", "inputAsset": "wstETH", "outputAsset": "PT-stETH-2027", "amount": "1", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x888888888889758f76e7103c6cbf23abbf58f946", "data": "0xc81f847a000000000000000000000000111111111111111111111111111111111111111100000000000000000000000034280882267ffa6383b363e278b027be083bbe3b0000000000000000000000000000000000000000000000000e87fd4e27f75bca0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000005af3107a4000000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000002800000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca00000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Pendle buy approval", "allowance": "999999999999999999", "quote": "1052345678901234567",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "pendle", "inputAsset": "wstETH", "outputAsset": "PT-stETH-2027", "amount": "1", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0", "data": "0x095ea7b3000000000000000000000000888888888889758f76e7103c6cbf23abbf58f9460000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Pendle sale", "allowance": "1000000000000000000", "quote": "948765432109876543",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "pendle", "inputAsset": "PT-stETH-2027", "outputAsset": "wstETH", "amount": "1", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x888888888889758f76e7103c6cbf23abbf58f946", "data": "0x594a88cc000000000000000000000000111111111111111111111111111111111111111100000000000000000000000034280882267ffa6383b363e278b027be083bbe3b0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000001e00000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca00000000000000000000000000000000000000000000000000d19d6a5e74c7d380000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Pendle sale approval", "allowance": "999999999999999999", "quote": "948765432109876543",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "pendle", "inputAsset": "PT-stETH-2027", "outputAsset": "wstETH", "amount": "1", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xb253eff1104802b97ac7e3ac9fdd73aece295a2c", "data": "0x095ea7b3000000000000000000000000888888888889758f76e7103c6cbf23abbf58f9460000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Pendle redemption", "allowance": "1000000000000000000", "quote": "950000000000000001",
+      "intent": {"capability": "redeem", "chain": "evm", "protocol": "pendle", "inputAsset": "PT-stETH-2027", "outputAsset": "wstETH", "amount": "1", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x888888888889758f76e7103c6cbf23abbf58f946", "data": "0x47f1de22000000000000000000000000111111111111111111111111111111111111111100000000000000000000000004b7fa1e727d7290d6e24fa9b426d0c940283a950000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca00000000000000000000000000000000000000000000000000d1e33dde9f020000000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Pendle redemption approval", "allowance": "999999999999999999", "quote": "950000000000000001",
+      "intent": {"capability": "redeem", "chain": "evm", "protocol": "pendle", "inputAsset": "PT-stETH-2027", "outputAsset": "wstETH", "amount": "1", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xb253eff1104802b97ac7e3ac9fdd73aece295a2c", "data": "0x095ea7b3000000000000000000000000888888888889758f76e7103c6cbf23abbf58f9460000000000000000000000000000000000000000000000000de0b6b3a7640000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Uniswap ETH swap", "allowance": null, "quote": "1234567890", "blockTime": 1800000000,
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "uniswap", "inputAsset": "ETH", "outputAsset": "USDC", "amount": "0.5", "recipient": null, "maxSlippageBps": 50, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xe592427a0aece92de3edee1f18e0157c05861564", "data": "0x414bf389000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000000000000000000000000000000000000000001f40000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006b49d32200000000000000000000000000000000000000000000000006f05b59d3b20000000000000000000000000000000000000000000000000000000000004937d22a0000000000000000000000000000000000000000000000000000000000000000", "value": "0x6f05b59d3b20000", "chainId": 1}
+    },
+    {
+      "name": "Uniswap USDC swap", "allowance": "1000000000", "quote": "312345678901234567", "blockTime": 1800000000,
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "uniswap", "inputAsset": "USDC", "outputAsset": "WETH", "amount": "1000", "recipient": null, "maxSlippageBps": 30, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xe592427a0aece92de3edee1f18e0157c05861564", "data": "0x414bf389000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc200000000000000000000000000000000000000000000000000000000000001f40000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006b49d322000000000000000000000000000000000000000000000000000000003b9aca000000000000000000000000000000000000000000000000000452588286527baf0000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Uniswap USDC swap approval", "allowance": "0", "quote": "312345678901234567", "blockTime": 1800000000,
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "uniswap", "inputAsset": "USDC", "outputAsset": "WETH", "amount": "1000", "recipient": null, "maxSlippageBps": 30, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b3000000000000000000000000e592427a0aece92de3edee1f18e0157c05861564000000000000000000000000000000000000000000000000000000003b9aca00", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Uniswap USDT swap", "allowance": "250000000", "quote": "78123456789012345", "blockTime": 1800000000,
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "uniswap", "inputAsset": "USDT", "outputAsset": "WETH", "amount": "250", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xe592427a0aece92de3edee1f18e0157c05861564", "data": "0x414bf389000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc200000000000000000000000000000000000000000000000000000000000001f40000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006b49d322000000000000000000000000000000000000000000000000000000000ee6b2800000000000000000000000000000000000000000000000000112c65761a11aad0000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Uniswap USDT swap reset", "allowance": "1", "quote": "78123456789012345", "blockTime": 1800000000,
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "uniswap", "inputAsset": "USDT", "outputAsset": "WETH", "amount": "250", "recipient": null, "maxSlippageBps": 100, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xdac17f958d2ee523a2206206994597c13d831ec7", "data": "0x095ea7b3000000000000000000000000e592427a0aece92de3edee1f18e0157c058615640000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky USDS savings approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "sky", "inputAsset": "USDS", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "USDS", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xdc035d45d973e3ec169d2276ddab16f1e407384f", "data": "0x095ea7b3000000000000000000000000a3931d71877c0e7a3148cb7eb4463524fec27fbd0000000000000000000000000000000000000000000000001bc16d674ec80000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky USDS savings", "allowance": "2000000000000000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "sky", "inputAsset": "USDS", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "USDS", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", "data": "0x6e553f650000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky DAI withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "sky", "inputAsset": "DAI", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "DAI", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x83f20f44975d03b1b09e64809b757c47f942beea", "data": "0xb460af940000000000000000000000000000000000000000000000001bc16d674ec8000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky full USDS withdrawal", "allowance": null, "shares": "10000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "sky", "inputAsset": "USDS", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "USDS", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", "data": "0xba0876520000000000000000000000000000000000000000000000008ac7230489e8000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky DAI to USDS approval", "allowance": "0",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "sky", "inputAsset": "DAI", "outputAsset": "USDS", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x6b175474e89094c44da98b954eedeac495271d0f", "data": "0x095ea7b30000000000000000000000003225737a9bbb6473cb4a45b7244aca2befdb276a00000000000000000000000000000000000000000000000014d1120d7b160000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky DAI to USDS", "allowance": "1500000000000000000",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "sky", "inputAsset": "DAI", "outputAsset": "USDS", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x3225737a9bbb6473cb4a45b7244aca2befdb276a", "data": "0xf2c07aae000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000014d1120d7b160000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Sky USDS to DAI", "allowance": "1500000000000000000",
+      "intent": {"capability": "swap_exact_in", "chain": "evm", "protocol": "sky", "inputAsset": "USDS", "outputAsset": "DAI", "amount": "1.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x3225737a9bbb6473cb4a45b7244aca2befdb276a", "data": "0x68f30150000000000000000000000000111111111111111111111111111111111111111100000000000000000000000000000000000000000000000014d1120d7b160000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "SparkLend WETH approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "sparklend", "inputAsset": "WETH", "outputAsset": null, "amount": "0.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", "data": "0x095ea7b3000000000000000000000000c13e21b648a5ee794902342038ff3adab66be98700000000000000000000000000000000000000000000000006f05b59d3b20000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "SparkLend WETH supply", "allowance": "500000000000000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "sparklend", "inputAsset": "WETH", "outputAsset": null, "amount": "0.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc13e21b648a5ee794902342038ff3adab66be987", "data": "0x617ba037000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc200000000000000000000000000000000000000000000000006f05b59d3b2000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000000", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "SparkLend USDS borrow", "allowance": null,
+      "intent": {"capability": "borrow", "chain": "evm", "protocol": "sparklend", "inputAsset": "USDS", "outputAsset": null, "amount": "0.5", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc13e21b648a5ee794902342038ff3adab66be987", "data": "0xa415bcad000000000000000000000000dc035d45d973e3ec169d2276ddab16f1e407384f00000000000000000000000000000000000000000000000006f05b59d3b20000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "SparkLend full USDT repayment", "allowance": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "intent": {"capability": "repay", "chain": "evm", "protocol": "sparklend", "inputAsset": "USDT", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc13e21b648a5ee794902342038ff3adab66be987", "data": "0x573ade81000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000020000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "SparkLend full WETH withdrawal", "allowance": null,
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "sparklend", "inputAsset": "WETH", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc13e21b648a5ee794902342038ff3adab66be987", "data": "0x69328dec000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "SparkLend wstETH collateral", "allowance": null,
+      "intent": {"capability": "collateralize", "chain": "evm", "protocol": "sparklend", "inputAsset": "wstETH", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": null, "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xc13e21b648a5ee794902342038ff3adab66be987", "data": "0x5a3b74b90000000000000000000000007f39c581f595b53c5cb19bd0b3f8da6c935e2ca00000000000000000000000000000000000000000000000000000000000000001", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Spark Savings USDC approval", "allowance": "0",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "spark", "inputAsset": "USDC", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "USDC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "data": "0x095ea7b300000000000000000000000028b3a8fb53b741a8fd78c0fb9a6b2393d896a43d00000000000000000000000000000000000000000000000000000000001e8480", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Spark Savings USDC", "allowance": "2000000",
+      "intent": {"capability": "deposit", "chain": "evm", "protocol": "spark", "inputAsset": "USDC", "outputAsset": null, "amount": "2", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "USDC", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", "data": "0x6e553f6500000000000000000000000000000000000000000000000000000000001e84800000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    },
+    {
+      "name": "Spark Savings full WETH withdrawal", "allowance": null, "shares": "10000000000000000000",
+      "intent": {"capability": "withdraw", "chain": "evm", "protocol": "spark", "inputAsset": "WETH", "outputAsset": null, "amount": "all", "recipient": null, "maxSlippageBps": null, "bridgeNetwork": "ethereum", "side": "WETH", "limitPrice": null},
+      "call": {"from": "0x1111111111111111111111111111111111111111", "to": "0xfe6eb3b609a7c8352a241f7f3a21cea4e9209b8f", "data": "0xba0876520000000000000000000000000000000000000000000000008ac7230489e8000000000000000000000000000011111111111111111111111111111111111111110000000000000000000000001111111111111111111111111111111111111111", "value": "0x0", "chainId": 1}
+    }
+  ]
+}

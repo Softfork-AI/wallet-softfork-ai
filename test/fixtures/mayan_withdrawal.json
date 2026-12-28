@@ -1,0 +1,21 @@
+{
+ "note": "Mayan swap-sdk 15.2.2 getHyperCoreWithdrawParams for 10 USDC from a Hyperliquid perps balance to a Solana wallet, captured 2026-10-08, then given made-up accounts, a fixed random tail and a fixed nonce; digest, domain and message hashed by ethers' TypedDataEncoder",
+ "account": "0x1111111111111111111111111111111111111111",
+ "destination": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB",
+ "randomTail": "fd1724385aa0c75b64fb78cd602fa1d9",
+ "value": {
+  "hyperliquidChain": "Mainnet",
+  "token": "USDC",
+  "amount": "10.0",
+  "sourceDex": "",
+  "destinationRecipient": "0xe087f468efaece33b6b9b15c9448b8268bc3efe4",
+  "addressEncoding": "hex",
+  "destinationChainId": 3,
+  "gasLimit": 200000,
+  "data": "0x010000000000000000000000001111111111111111111111111111111111111111ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c0001c6fa7af3bedbad3a3d65f36aabc97431b1bbe4c2d2f6e0e47ca60203452f5d610000000000929e9a000000000000000000000000000004ec0000000000002cee000000006ac7f9b5000000000000000000000000000000000000000000000000000000000000000000031d52a77a27b71e36d925e17e2ccf18a9fd1724385aa0c75b64fb78cd602fa1d90000000000000000000000000000000000000000000000000000000000000000000000030d40000003e8000000000001d3d7",
+  "nonce": 1791489413287
+ },
+ "digest": "0x294dbacc833c18863bc619b4ebcaaf5f9c6b6979feeb38bfccd352c616f8b359",
+ "domain": "0x2f54e643b38c9c2b65cb731aaf11c54f01705ee0cdf45aea16e2ac0a5ce7531a",
+ "message": "0xfe0a84a0a2e5dc2ae3f9bf9cb52bbf723f12a84ef696e38bafdf54b1d785efb3"
+}

@@ -1,0 +1,3 @@
+# Written by `pnpm build` from src/ and check/.
+site/*.js linguist-generated
+site/window/*.js linguist-generated

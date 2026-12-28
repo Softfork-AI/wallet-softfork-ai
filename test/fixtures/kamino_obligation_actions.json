@@ -1,0 +1,110 @@
+[
+  {
+    "label": "collateralize SOL, first time",
+    "source": "AFBmPHQssxKuuDwm8AAoXFfDzMwrPjABSepKHAGAhF4L",
+    "policy": {
+      "capability": "collateralize",
+      "protocol": "kamino",
+      "inputAsset": "SOL",
+      "outputAsset": "kSOL",
+      "amountAtomic": "50000000",
+      "minimumOutputAtomic": null,
+      "recipient": null,
+      "obligation": {
+        "collateralLamports": "0",
+        "debtAtomic": "0"
+      }
+    },
+    "transaction": "3uGzNfnDT2eShqobjQ6dXqngvV6mP9yZhs6XBrkemNNJajGsywX2rM3kK4Y4tG96La1WbD9ZMPrrz7f12ndar3GedonG3Kn3S594W6i9ZaT7epGNyVdy5jgQW6EM5PaVDb2uBDkApEzyqevPDBV4p41zjQyeXmZgbszgppSG1XD5F5sqF1NmespXz7ZfSKcjzFRkjX7GRWr6UBkAR1kajG5gTdfS18yTUv5FB2roW3cbECYUfXt462mDjsCz2Ah3oYd3yihPwKYS5oqz35YduFuQSkDSdFaj6qhKGpJXbcH62zbsgrboRR2gkp1MjzhBswmjLDfCTmcCYnTPy4LiwiCMZ5vg7mpeKjyeNvESY8413bLFBipkbhRr7d3i5Zho3kfs2TesTiUBUZ2uYWMWPScH7jyhfkBLBcBxT7296EnReLEkEkNK6DzWR5mzc3DJyTizGAc7h6tazLJhYxZvMmgutPuNHz39qr5EhJ6krXzDdJ5aS2aeKg57Drr8aPYSXkQeX2XXAS823rNsLEcZcwXwm66rQqSqfJwP2Vndx6pyPk72zFM6gXfkZkKQdq4KKH5KV7J4m7u7HGy4UdBt4RxAPb19CbcZQcyuy7HkcE8hdpVms784b19yLedyY34QdGW8wd7fLyUQ9KgfeDC29WqSnjqu7q2FE8TiTAFQJuqxwQxwMJtAQeKEe8Ya7rYwynFJsbx5zJdaXwD9oqCrYr4sRaGszx4EADK4TCZKgF8mDj7KpDwbkVS5Qz6yAUvZ5nKuegXmAB3AFD6KrsqUkFR5uDPJXvkkLQyjzSjyk94KwH9wyDSw8TmmFPK32TDPjtmLf2axeWoAritGz7an56Gar1DEGxjZQEnqvpHKxQGLS3GMoVz94dHn7Rz92YhGzGUoUxqngEHzZhBJmSBXLrYTC17Lz1p1yodMKuhqb485u5HEoaTusEX4MvV6D1dt2BpJ2xBqE35zB1pnVtVcWtG2EhLMQP24bRT4VbGeVFvQTXm6UEf3xU8a3jcArRbLSAm5Sv3t7TNbBfv9FrFBnKjXqtxCvEn5LpvrfucQQLDtu7TxHJ84J8a5iV5CoZQ1KTBSBMMsarWExkXg8n22bNws6vjtAhP3vR3FA8CvjFG8m6nLiBfg2qoygRDbeDdyTn1dgQYFHjdsbCDNJ8fWD6v9ax4vfVGa2mTKNXPxGzLgk8zpzysdp2BYmgX8QYNkzPtt4eU7cpF2PTHhnJyWqez5HTfHNtY8moFWkR1NfGnTrbAZ2sUFdNZrSHbZpUE42CB6MFoLRioWqBupcXtmX1G1JKGASQVGVDc3a8Lkaec4bBRQQkSM8HY2E3pvLK549JgJaSJnLTQpzQocrxC6SXWSzDApHJCdMTV1fBXMebfZjW3ZN7Avr2nmfJHBNG"
+  },
+  {
+    "label": "collateralize kSOL",
+    "source": "AFBmPHQssxKuuDwm8AAoXFfDzMwrPjABSepKHAGAhF4L",
+    "policy": {
+      "capability": "collateralize",
+      "protocol": "kamino",
+      "inputAsset": "kSOL",
+      "outputAsset": "kSOL",
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": null,
+      "recipient": null,
+      "obligation": {
+        "collateralLamports": "49989471",
+        "debtAtomic": "0"
+      }
+    },
+    "transaction": "6SaFNqgNbkoUFesLaH5QZiSy6Y5zd7SEiBT4pBRw5rvpc2teu8oi2Vv7UfyZvLdvW1uQXXpo5VqnP3CLgF7QhVFrG8MJZojB5RUxnh4eXwvopbS1qo5YG5cNSqAeyTG3jEqSzLk9dFcrxfrT6bLeATMqJmsKBSoHMjAV46T48zGc8tmjt9oHQ3699Wb1ER2eAmP9GAKcbQwuiwxNdP8WqYdnmp71tyidmgGGJ7fCBJ2iiK3fUq1M8iapnVPYkyN9mefMZpyRpKi8VSyEVNwsRhnxf51Kfn8DpfpkVgyM26sRud3Kz3cVkyf21i1v4jtuc8ErLtBT68PveHzCbWib6omB2JWykeRu974Rrer3CeQuoHPUzWYtPd2KtuyX5p71zzWyfQQVvcNK38bMAt51JdFXwiMxWiJTPnr1VZbDMPoGfVk23xJxvDzh9Khdj5XNc9RvSeHZXNkrNStjHDo5nUKyc22gRK2eXEjpcGpJqitKqxNCfyghV3WvS7Fdxm1pVdZPNwXrmgYyq3336QgW9NYqW3ewf8Hj2peXb2WPywkDWNn1XiRc2YszowJsySz4ePpD3DpcM6PMEGtqWoVv3a2kASLTpEbUwGwppH2tkn63Ja2F1crzPoaXL5nAGhbhhLd3Mezw7QNoTfeFNDP3BC3c6Mar5SvCUGpZEuCKBMVrmEYHa1GpknD8H9mjdkdhV63Lpcuwpx3mWVxPWiE3mxA8PgpNr2anHs3trkFtmtN2af6FjFnVCyDWMdmqorrt7TWmoa875hBNonXtpa7cPM635sGf5JCstSRLznanYo71drwfggfEwSBi3WxQBa4sgkf"
+  },
+  {
+    "label": "borrow",
+    "source": "AFBmPHQssxKuuDwm8AAoXFfDzMwrPjABSepKHAGAhF4L",
+    "policy": {
+      "capability": "borrow",
+      "protocol": "kamino",
+      "inputAsset": "USDC",
+      "outputAsset": null,
+      "amountAtomic": "1000000",
+      "minimumOutputAtomic": null,
+      "recipient": null,
+      "obligation": {
+        "collateralLamports": "49989471",
+        "debtAtomic": "0"
+      }
+    },
+    "transaction": "8KM7YcXhry5YfMXPNdkCgydJLZKxftydkfVZ8Grc3tiYU5aK85tUeAawFwErrKnhibtiUmKNy9hnHbDF85CCYmJUqReKicjGQkfUaAStLoSGDiz8WFf5RyG982ru9DwX8wBpXscr1YUaivjLrNw6KdLYKZDxj47wp5hPqz9ARZaYLwe2VXgsWdAJ5sFYXq81ob6CmAZJsXGk4t6ua7tgC2xJKEpzKK5eMsf1nJZKzSPz5pVmZNn5SUtVp34freLeWGvouMrNG4gsX3mmyrwUFadg3whkY8UVTsg3pSJvJ9PUobiwajAHBmX9baGDFGUfi574wGxRqJf2Ra2VLdbDGSUYNZpYkhp7Y5bKJbEd1z9sRzcEAGSe9s9ahHtzX2jWnwciVb5HajteQfRGBZes2cADNTHKwGC7FjHCMsNhJxj6hhJkNaXdJfTxGf1HDb5AiW5ASmtJLa8jwVKH4ZDqw9tcML89UQgoqhCLGEV6BLds1NQAc18io3fzWBrY3NEKc7brLiPUfZBTaPpG9LmMZX755dXxmz6wehS9UU9Mvm2GNZiSkK1QdNKQBkcctQz6ojwhM7aXsVdgwgqkN4o1bfcdQHS8zXNqWPtijAfX2nWrgJ5UmUXpb2V6pFD8SZ8ia89xqpjE8gmp64QwHAM9H8WorHQEeHJZxgFWgUjJuMwnewU2KhiMtjfzwPtwRPtNrQ2xejeptoSH7tMgnayofp4cJi9D2Tr4sTiGpLACyRbQ4CY2Xkz87QHEr13p6k2qpkTWYbApp3peg2NGVQ6zxTJCU5uWzcj1hSs7tfAy45eMdY4YxDAeWm3n2fdnVaFV5Bx8LKt6mGu9UEKDVPWM1VozGjR2V3jeQiUuhcrxL5Rtm3j2YE3EczZhVqpsYNXoDzgUKNh1HQhPgegsnex2weq25rZY9LuNMDcEK7N6E6eNPxK2pt73csAVjC6DH1SLxwkv8iQ87Gz32rM7wf1AdQvUYNXN4pevph2o9v6F71o9HKD"
+  },
+  {
+    "label": "repay all",
+    "source": "AFBmPHQssxKuuDwm8AAoXFfDzMwrPjABSepKHAGAhF4L",
+    "policy": {
+      "capability": "repay",
+      "protocol": "kamino",
+      "inputAsset": "USDC",
+      "outputAsset": null,
+      "amountAtomic": "18446744073709551615",
+      "minimumOutputAtomic": null,
+      "recipient": null,
+      "obligation": {
+        "collateralLamports": "49989471",
+        "debtAtomic": "1000000"
+      }
+    },
+    "transaction": "5PziCiUJsZrxXni51eWTMFx5oG2X9hfSmHKXyU7BymSS58cqTPFcAddNkXBS2bYTcqdhhAaV78fLudVqPKPFxgzmcajJKhL3qy85jYxjxSR5iKtMPdPgz439zw2HX5FfLGAszEwaw7aZf1JYboEo6wp5JFRXZDXpGh3ZkxMz6ziZ5itNUUtWBxD9hqnGDq49nUZdTSm15Qds5jH3hA7ywwagvESNhyHDbuyPpfn32MS5c7F7aq5uZd9bimxdUkbWiyQq4psgW31wxxTgizSuDGdhW6RneKQmJqe5estm5QsJRMtWPWL3f2GZqQnSPAFqaruJdP6SowdGAKH8zUALjj8bju2L6w3PP3yzRiKtt2VeQ5d9H1CxovNSB2xrjCpNc72xRe58v4em2yb2isD9ntXX68pcSu19EEmx7YvqZVYeA7pi9yqnnniMhLmsETfNUi23GFhXFExEN9jxirTYNEXdHBou6z6R3yB6TvXsToZ8joLXnH3kEjjNbwxjPsKzwmrULVAetRQ97SoYWPVKRgtPyHEw7jLbKk273amx57PuVB8kbxzzNW2uvCHe53skaFc93sKT25X76Nw5651wqNEYGRryeAbFAe682NGHesVukDtc5rpFExigjXB2qRqkdZvrUptcgHXAQYjvL6SjThHj8VZiVLrjnKHTPkoXRxaQyWNJTAk5jA7ZjB591uHrpbn7BwYckU9737pZGLguyyW8eNDZLWYTGWet61EHMFiWoKQPvgNTwrUaJTbGEYP6kMUYYa6h7h49aS67U2gywd1UaVRzm7dW9xdx9rA5cw4BH5WSypMmoPzEpZ5FuwjetNw62w5WxXyiDuznbpyjgKoLkUpcn"
+  },
+  {
+    "label": "uncollateralize",
+    "source": "AFBmPHQssxKuuDwm8AAoXFfDzMwrPjABSepKHAGAhF4L",
+    "policy": {
+      "capability": "uncollateralize",
+      "protocol": "kamino",
+      "inputAsset": "kSOL",
+      "outputAsset": "SOL",
+      "amountAtomic": "18446744073709551615",
+      "minimumOutputAtomic": null,
+      "recipient": null,
+      "obligation": {
+        "collateralLamports": "49989471",
+        "debtAtomic": "0"
+      }
+    },
+    "transaction": "AXMAncNDtGqRaC4T33udzNHeRpfjbcJRn16EjzNBsjY9XADhEWxbYYvV13MtTCkAxHjTvVBut792bW5S8qSpQCcAgyvnxSsSzE6A14wN65jcEkg7Vcz8zxD9hv9DRW1DL7wL2goUZF34ZYQyQ1onxxUt8otV3zYt1hZoAfj29zB9Ln32hVAGxFXux8MxSHHenMZ7uVK9YvX5Jrc1P3aLvfbSr5y3s24jYo3KVUV9nN8zyoQuWZksv3CNNyhfeNUkCZ2LUv5jwe5AUTNdnhkfAbEbFzEzX4ZA6ZMLobh8FvWyKm1LcD5NocbbPm7sKWqupUp7Gdoq6jCVwqyvgT58goePuF4Bn6gS8bSisXPJPtpYyKH4Td7No5A3nKXyV4iRtZAwFVoJ2CuZ4QyjwTZ68hKJRxk6bG9fCWZmBRYXsYn78WMLrRfnYTGb52TbqpgWe4hpQzUuqGbmXxKY5g9S2nnMbFLSADdQXmbrXWyxNnarnXzkF29yrQfCpeFWFwfKwNC7Wke8ZHw1721yD35yTnN6MjK2QqemN7VTK1U3gq7EAPUUuVjXHCcZh713Yo2jFCS149Dp5zUcP79GB2ajmBkf7syoEVbvsoFoKPu8cvtM6Eqm2vEeNJQpEsc47ZUJWsWr5EVh5ZuGSaWqeGCqCCYEEnVqpjRb9ZpzxJ7Ta4srmphJSckDz7jSsoJHwQNuoDwanHmQzdWbbYWTcMShNE8pkPJCYCnrSQE2XUdhFrTVx5yyj6dx9cfnvUNAHgTrFRY3WP6UGvE1xtC442cGBovaUN3fXfSpw88F7EG61LsxggtcfC2YkyeNjdQL8ptr9Y9v748zN3M9B5auNHHVRpmRGUzQVdTd9UDBTL6phdwt3FnZXaswQSUaKdu19DJagj9ogypfpWBM4WD1V9fzn2HUjeD9ZWEomey91F7K4UEygCBGefR9Hp2xGjzEt544iz2fXZt7CRHnTnFWJJThaNnRwwx5YyKZp5nA56URCeACTxUPEGBWUmrizJS58mLVLqX2UBE73gy9heQeKStvxWEuZ4bK277bbMcJo5yjuqrSgh53cPFg9iDrrEhXvooFHcfzDsMMRRcfkXSw1YND2sFyatCVpyK4EreLJwPU1nWfQ4yEpBrBHhPqtaFizqhrWz2oKMfegxdQr8pVQp14kLzkvGGFQDxSDGgLhQmU78jXvaFDfDocRDcx69ih77a6dpAD9LuMnErw7tAr8sa"
+  },
+  {
+    "label": "take back part of the collateral",
+    "source": "J8pbZXSut5XysHQg1LJbDjk9ptGEfqX5FKGr8ZB26wwH",
+    "policy": {
+      "capability": "uncollateralize",
+      "protocol": "kamino",
+      "inputAsset": "kSOL",
+      "outputAsset": "SOL",
+      "amountAtomic": "17323648",
+      "minimumOutputAtomic": null,
+      "recipient": null,
+      "obligation": {
+        "collateralLamports": "49989471",
+        "debtAtomic": "1000000"
+      }
+    },
+    "transaction": "X3EkwGv8P8fwbkoRLksdnDTvdJf6cjbx6gKdh5pbacueda5sczyRzv6nJbBeqQKqyp2epstXMTWUy6cPAfHf2n84TaqA4cJjF9gp6mXSgdVP993Y21Xy2kk8tkEHirDeq2yRbxmL8XWmCHmHoMseRTdaTE4GJ4s1zJe4eoFrjbyA7uRucJJajVvVc5GiFu2YuMLMJeSTih9BeWmX3nBtuhZTPPyRXFe1HGm8XNgMiAWkogzwgHhUBPAxTZLScXojptFj5nFSxc8gav678furniS4KJ6XMJ1UjZuZNsGSUPXtuBYMa8eYPSrJExdDB3KriMKVgUxBbhkSQA2MozYXTc7X2MXWnuKckrPsXhgvsqnRPuhHBwv5VRbaa3sPqcrRTxGqGFtG559Fq2g5oycuh2Gk2JVCYz9jiywxvh9dFTrd4WXLmtXN3a5d9oHKupoGK3cDrYmd4rhZ17pEoqk8tqRC9FQ2SUPMWrLXcbfxE7Ffi6AKADN3yvy3WxNS6a2RJqTWYypLshqiZnUq4TfX7RNHyD6r4uMrYNpJfYCHiJ8QaPVxmw3wq819gVfwa2qYGpgVcnHXKpziSbfFcxk5pd5Q8G6scn9Zj49RgPz5w9iTgEiQPUCt8jnW9wk1zj3o6YH5PYXfhSh94ikXRspZEZ3tmDHGe8qePAkc86T6sR8zqJdH9WMwJBjidRCL4fuGbeHRtoFYv48Uprtq3wAK8z6o3K7MBPdVECbA7DnMz88obxrUrTSWZMBLDQFAECEhoWMVRzPGzecdSdf6P5KsDp8zKzAdv8nc9hBJPDriRZ9hxTPbZvCh8GocQEi5aL7pE19uqBe842kkxgEjeYuxzcVAyLcXXz78SFcKYPYQGF6uzPad5q5ZbvW8im55irFeAcx2yuK5qWcAFrp4CTxy6joC8n6sK2CF49Gcaq57DuWVEBJaKiqoLs49tRebYLtfkDdhREBUjwNvcXEabg5EHk6v3s7kVNuJYCXibcMDkqErSQ1M6pwGqiCFxvdbz5kYffGPXY9KkhNyQAXjMHdzLcTgdm3F7rnfS1PxuitSXdys6KjCU6fqkn8ocAeauPSXA7Nm7tn2BS7S1CJn5eHR2SygSZzDnEfGaDiwsNDVo7XKkWeqyyAzdFQsG23gbkDT164HLP7CvoVEuk12A7xHoNPhCqs2R942gMvtBEDWhnvY1qCRc5kxc7WkHiQMgGZoKq2DEd6XLtzob7SXj2Law1ua4NquTtXpofMYM4c7KeH8cvRQMmtXYy2io6vduFipNkGUeWH9E6137ht6UucTgCG"
+  }
+]
