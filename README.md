@@ -49,7 +49,8 @@ pnpm live
 [Cloudflare Worker](worker/worker.ts).
 
 `pnpm test` checks types and runs the test suite. With `kani-verifier` 0.68.0 installed, `pnpm prove` runs the
-[Kani](https://github.com/model-checking/kani) proofs for the [Rust checks](check) only.
+[Kani](https://github.com/model-checking/kani) proofs for the [Rust checks](check) only. One proof needs about 19 GB of
+memory; CI splits the proofs across four runners.
 
 ## Licence
 

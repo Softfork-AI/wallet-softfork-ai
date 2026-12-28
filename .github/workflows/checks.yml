@@ -25,13 +25,49 @@ jobs:
       - run: pnpm build && pnpm unchanged
       - run: pnpm test
   proofs:
+    # A runner has 4 CPUs and 16 GB. Running every proof four at a time on one runner ran it out of
+    # memory, so the proofs are split so that no two heavy ones run together.
+    name: proofs (${{ matrix.name }})
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # an_order_gives_what_is_signed alone peaks at about 19 GB, more than the runner's memory.
+          - name: polymarket
+            args: "--jobs 1 --harness polymarket::"
+          # The proofs at the crate root peak at up to about 8 GB each.
+          - name: root and protocols
+            args: >-
+              --jobs 1 --exact
+              --harness wallet_page_accepts_only_a_kyberswap_swap_that_pays_its_signer
+              --harness wallet_page_accepts_only_a_uniswap_swap_that_pays_its_signer
+              --harness a_leave_for_uniswap_ends_within_an_hour
+              --harness a_leave_for_pancakeswap_ends_within_an_hour
+              --harness a_permission_or_transfer_of_any_token_is_read_as_signed
+              --harness a_later_call_keeps_to_what_was_approved
+              --harness protocols::a_listed_call_is_read_as_the_list_says
+              --harness protocols::a_bridged_transfer_is_claimed_only_for_its_signer
+          - name: solana
+            args: "--jobs 2 --harness solana::"
+          - name: liquidity, message and hyperliquid
+            args: "--jobs 2 --harness liquidity:: --harness message:: --harness hyperliquid::"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Add 16 GB of swap
+        run: |
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.92.0
       - run: cargo install --locked --version 0.68.0 kani-verifier
-      - run: npm run prove
+      - run: sh scripts/prove.sh ${{ matrix.args }}
