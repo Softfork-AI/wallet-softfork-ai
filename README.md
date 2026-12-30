@@ -5,7 +5,7 @@
 
 # wallet.softfork.ai
 
-[![CI](https://github.com/Softfork-AI/defai-wallet-page/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Softfork-AI/defai-wallet-page/actions/workflows/checks.yml)
+[![CI](https://github.com/Softfork-AI/wallet-softfork-ai/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Softfork-AI/wallet-softfork-ai/actions/workflows/checks.yml)
 [![Rust checks verified with Kani](https://img.shields.io/badge/formally_verified-Kani-2ea44f)](check)
 [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-blue)](LICENSE)
 [![Live at wallet.softfork.ai](https://img.shields.io/badge/live-wallet.softfork.ai-22b8cf)](https://wallet.softfork.ai)
@@ -26,11 +26,11 @@ whether the price is fair.
 | --- | --- |
 | ![Review showing 100 USDC for at least 0.0658637 ETH on Base.](docs/approved.png) | ![Swap refused. Nothing was sent.](docs/refused.png) |
 
-## Limits
+## What the wallet page checks
 
-- **Bitcoin** — Your wallet chooses the inputs and fee.
-- **Alephium** — Check each transaction ID against the one in your wallet. Groupless accounts may need several signatures. The site reads transfers and fees from the transaction. Script payouts depend on execution.
-- **Polymarket** — The site cannot verify who owns the withdrawal address.
+- **Bitcoin** — Softfork selects the inputs and calculates the fee. The wallet page checks the inputs, recipient, amount, change and fee in the PSBT before asking Xverse or MetaMask to sign.
+- **Alephium** — The page reads transfers and fees from each transaction. Compare each transaction ID with the one in your wallet. Groupless accounts may need several signatures. Script payouts depend on execution.
+- **Polymarket** — Before approval and again before signing, the page asks Polymarket’s bridge for the withdrawal address for your account, wallet, network and token. If the address differs from the transfer or the check fails, signing stops. The bridge still has to deliver the funds.
 
 [Security and private reporting](SECURITY.md)
 
