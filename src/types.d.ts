@@ -15,9 +15,15 @@ export type TypedData = {
   message: Record<string, unknown>;
 };
 
+export type TypedRequest = {
+  typedData: TypedData;
+  expectedAddress: string;
+  polymarketWithdrawal?: { chainId: number; token: string };
+};
+
 export type WalletAction =
   | { kind: "evm"; data: EvmTransaction }
   | { kind: "solana"; data: SolanaMessage }
-  | { kind: "hyperliquid"; data: { typedData: TypedData; expectedAddress: string } }
-  | { kind: "bitcoin"; data: { expectedAddress: string; recipient: string; amountSats: string } }
-  | { kind: "alephium"; data: object };
+  | { kind: "hyperliquid"; data: TypedRequest }
+  | { kind: "bitcoin"; data: import("./bitcoin.ts").BitcoinRequest }
+  | { kind: "alephium"; data: import("./alephium.ts").AlephiumRequest };

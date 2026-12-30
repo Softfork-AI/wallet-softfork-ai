@@ -29,7 +29,7 @@ whether the price is fair.
 ## Limits
 
 - **Bitcoin** — Your wallet chooses the inputs and fee.
-- **Alephium** — The site cannot decode the transaction. Review it in your wallet.
+- **Alephium** — Check each transaction ID against the one in your wallet. Groupless accounts may need several signatures. The site reads transfers and fees from the transaction. Script payouts depend on execution.
 - **Polymarket** — The site cannot verify who owns the withdrawal address.
 
 [Security and private reporting](SECURITY.md)

@@ -37,6 +37,17 @@ const TOKENS: Record<string | number, Record<string, [symbol: string, decimals: 
     "0x8683ba2f8b0f69b2105f26f488bade1d3ab4dec8": ["ALPH", 18],
   },
   // A lender's share token also says whose it is and of which token.
+  alephium: {
+    "6dc961b59aae53c768fe6f608e6bea30f6747041af3fd800c8c6533766e54f00": ["xALPH", 18],
+    "556d9582463fe44fbd108aedc9f409f69086dc78d994b88ea6c9e65f8bf98e00": ["USDTeth", 6],
+    "7ff5e72636f640eb2c28056df3b6879e4c86933505abebf566518ad396335700": ["USDTbsc", 18],
+    "722954d9067c5a5ad532746a024f2a9d7a18ed9b90e27d0a3a504962160b5600": ["USDCeth", 6],
+    "75e1e9f91468616a371fe416430819bf5386a3e6a258864c574271a404ec8900": ["USDCbsc", 18],
+    "19246e8c2899bc258a1156e08466e3cdd3323da756d8a543c7fc911847b96f00": ["WETH", 18],
+    "383bc735a4de6722af80546ec9eeb3cff508f2f68e97da19489ce69f3e703200": ["WBTC", 8],
+    "3d0a1895108782acfa875c2829b0bf76cb586d95ffa4ea9855982667cc73b700": ["DAI", 18],
+    "c1a33b163fc45db6b8466ee78d20c61072b6aac07baa37ffbf33a3dec9f17800": ["WBNB", 18],
+  },
   solana: {
     "4G86CMxGsMdLETrYnavMFKPhQzKTvDBYGMRAdVtr72nu": ["$NAP", 6],
     "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": ["$WIF", 6],

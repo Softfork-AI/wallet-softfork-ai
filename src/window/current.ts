@@ -1,16 +1,15 @@
-import type { EvmTransaction, TypedData, WalletAction } from "../types.d.ts";
+import type { BitcoinRequest } from "../bitcoin.ts";
+import type { EvmTransaction, TypedRequest, WalletAction } from "../types.d.ts";
 
 /** What Softfork's server asks. Which of these it sends depends on the `kind`, and each is checked
  * before use: these types only name them. */
-export type Session = {
-  kind: string; resultToken: string; walletId: string; expectedAddress: string; summary: string;
+export type Session = BitcoinRequest & TypedRequest & {
+  kind: string; resultToken: string; expiresAt?: number; walletId: string; summary: string;
   walletAction?: WalletAction; walletActionId?: string;
   transaction: EvmTransaction & { nonce?: string }; fundsPolymarket?: boolean;
   message: string; messageBase64: string; send?: boolean;
-  typedData: TypedData;
-  publicKey: string; keyType: string;
-  recipient: string; amountSats: string; txid: string;
-  call: string; params: Record<"bytecode" | "attoAlphAmount" | "tokens" | "destinations" | "gasAmount" | "gasPrice", unknown>;
+  txid: string;
+  call: string; unsignedTxs: string[]; params: Record<"bytecode" | "attoAlphAmount" | "tokens" | "destinations" | "gasAmount" | "gasPrice", unknown>;
   text: string; title?: string; signers?: { chain: string; address: string }[]; requiredWallet?: { id: string; name: string };
   scan?: boolean; chains?: string[]; wallets?: string[]; known?: string[]; wallet?: string;
 };
@@ -43,8 +42,17 @@ export const current: Current = {
   sendAttempted: false,
 };
 
+// A review or a sequence of signature prompts may outlast the original request.
+export function checkSessionExpiry() {
+  const { expiresAt } = current.session;
+  if (expiresAt === undefined) return;
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) {
+    throw new Error("This wallet request expired. Start again in Softfork.");
+  }
+}
+
 /** The requests that ask a wallet to sign, and the kind of wallet action each must carry. */
 export const SIGNING_KINDS: Record<string, WalletAction["kind"]> = {
-  submitEvmTransaction: "evm", sign: "solana", sendBitcoin: "bitcoin",
+  submitEvmTransaction: "evm", sign: "solana", signBitcoin: "bitcoin",
   submitAlephium: "alephium", signTyped: "hyperliquid",
 };

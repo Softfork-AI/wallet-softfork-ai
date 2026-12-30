@@ -1,18 +1,20 @@
-// Bitcoin transfers, which Xverse or MetaMask builds, signs and sends from the approved recipient and amount.
-import { current } from "./current.ts";
-import { connectOnClick, setState, showSummary, walletNote } from "./page.ts";
-import { postResult } from "./results.ts";
+// Both wallets sign only. Softfork verifies and saves the signature before this window broadcasts.
+import { checkBitcoinRelease, checkSignedPsbt, readBitcoin } from "../bitcoin.ts";
+import { checkSessionExpiry, current } from "./current.ts";
+import { errorMessage } from "./errors.ts";
+import { connectOnClick, setState, showLines, showSummary, walletNote } from "./page.ts";
+import { postResult, type Result } from "./results.ts";
 import { postRelease } from "./venues.ts";
 import { bitcoinWallet, discoverWallets, type Extension, requestWalletSigning, walletId } from "./wallets.ts";
 
 async function xverseRequest(wallet: Extension, method: string, params: object | null) {
-  return satsConnectResult(await wallet.request(method, params), "Xverse");
+  return xverseResult(await wallet.request(method, params));
 }
 
-function satsConnectResult(response: any, walletName: string) {
-  if (response?.error) throw Object.assign(new Error(String(response.error.message || `${walletName} rejected the request.`)), { code: response.error.code });
+function xverseResult(response: any) {
+  if (response?.error) throw Object.assign(new Error(String(response.error.message || "Xverse rejected the request.")), { code: response.error.code });
   if (response?.jsonrpc !== "2.0" || response.result === null || typeof response?.result !== "object") {
-    throw new Error(`${walletName} returned an unreadable response.`);
+    throw new Error("Xverse returned an unreadable response.");
   }
   return response.result;
 }
@@ -61,74 +63,88 @@ function checkedMetaMaskBitcoinAccounts(accounts: any, scan = false): BitcoinAcc
   return accounts.map((account: any) => ({ address: account.address, keyType: "p2wpkh", networkId: "mainnet" }));
 }
 
-export async function sendBitcoin() {
-  const { expectedAddress, publicKey, keyType, recipient, amountSats, walletId: selectedWallet } = current.session;
-  const amount = Number(amountSats);
-  const mainnetRecipient = /^(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[qp][02-9ac-hj-np-z]{10,86}|BC1[QP][02-9AC-HJ-NP-Z]{10,86})$/;
-  if (typeof amountSats !== "string" || !/^[1-9][0-9]{0,15}$/.test(amountSats) || amount > 2_100_000_000_000_000
-    || typeof recipient !== "string" || !mainnetRecipient.test(recipient)
-    || typeof expectedAddress !== "string" || typeof publicKey !== "string"
-    || !["p2wpkh", "p2sh-p2wpkh"].includes(keyType) || !["metamask", "xverse"].includes(selectedWallet)) {
-    throw new Error("The Bitcoin transfer request is invalid.");
-  }
-  showSummary(typeof current.session.summary === "string" ? current.session.summary : "");
-  walletNote.textContent = "Review the payment account, recipient, amount and fee in your wallet. Confirming sends the transaction.";
+export async function signBitcoin() {
+  const session = current.session;
+  const { expectedAddress, publicKey, keyType, recipient, psbt, inputIndexes, walletId: selectedWallet } = session;
+  const { amount, change, fee, txid } = readBitcoin(session);
+  const metamask = selectedWallet === "metamask";
+  if (!metamask && selectedWallet !== "xverse") throw new Error("Choose MetaMask or Xverse for Bitcoin.");
+  const name = metamask ? "MetaMask" : "Xverse";
+  showLines([["From", expectedAddress], ["To", recipient], ["Amount", `${amount} sats`],
+    ["Change", `${change} sats`], ["Network fee", `${fee} sats`]]);
+  walletNote.textContent = `Check the payment and fee in ${name}. Softfork verifies the signed transaction before sending it.`;
   walletNote.hidden = false;
-  const walletName = selectedWallet === "metamask" ? "MetaMask" : "Xverse";
-  let provider: Extension, account: BitcoinAccount;
+
+  const wallet = metamask ? (await discoverWallets()).find((item) => item.bitcoin && walletId(item) === selectedWallet)?.bitcoin
+    : bitcoinWallet();
+  if (!wallet || metamask && typeof wallet.client?.invokeMethod !== "function") {
+    throw new Error(`This browser did not find a version of ${name} that can sign the Bitcoin transaction.`);
+  }
+  if (metamask && !wallet.accounts?.length) await connectOnClick(name, () => bitcoinAccounts(wallet));
+  const provider = metamask ? wallet.features["sats-connect:"]?.provider : wallet;
   let changed = false;
+  const checkAccount = async () => {
+    let account: BitcoinAccount;
+    if (metamask) [account] = checkedMetaMaskBitcoinAccounts(wallet.accounts);
+    else {
+      const [connected, networks] = await Promise.all([
+        xverseRequest(wallet, "wallet_getAccount", { addresses: ["payment"] }), xverseRequest(wallet, "wallet_getNetwork", null),
+      ]);
+      [account] = checkedBitcoinAccounts(connected, networks);
+    }
+    if (changed || session !== current.session || account.address !== expectedAddress || account.keyType !== keyType
+      || !metamask && account.publicKey !== publicKey.toLowerCase()) {
+      throw new Error(`Select the Bitcoin payment account you approved in ${name}, then prepare the transfer again.`);
+    }
+    checkSessionExpiry();
+  };
   const cleanup: (() => void)[] = [];
   try {
-    if (selectedWallet === "metamask") {
-      const wallets = await discoverWallets();
-      const wallet = wallets.find((item) => item.bitcoin && walletId(item) === selectedWallet)?.bitcoin;
-      provider = wallet?.features?.["sats-connect:"]?.provider;
-      if (typeof provider?.request !== "function") throw new Error("This browser did not find a MetaMask version that can send Bitcoin.");
-      if (!wallet.accounts?.length) await connectOnClick(walletName, () => bitcoinAccounts(wallet));
-      [account] = checkedMetaMaskBitcoinAccounts(wallet.accounts);
-    } else {
-      provider = bitcoinWallet();
-      if (!provider) throw new Error("Xverse was not found in this browser profile.");
-      if (typeof provider.addListener === "function") {
-        for (const eventName of ["accountChange", "networkChange", "disconnect"]) {
-          const remove = provider.addListener({ eventName, cb: () => { changed = true; } });
-          if (typeof remove === "function") cleanup.push(remove);
-        }
+    if (typeof provider?.addListener === "function") {
+      for (const eventName of ["accountChange", "networkChange", "disconnect"]) {
+        const remove = provider.addListener({ eventName, cb: () => { changed = true; } });
+        if (typeof remove === "function") cleanup.push(remove);
       }
-      const [current, networks] = await Promise.all([
-        xverseRequest(provider, "wallet_getAccount", null), xverseRequest(provider, "wallet_getNetwork", null),
-      ]);
-      [account] = checkedBitcoinAccounts(current, networks);
     }
-    if (changed || account?.address !== expectedAddress || account.keyType !== keyType
-      || selectedWallet === "xverse" && account.publicKey !== publicKey.toLowerCase()) {
-      throw new Error(`Select the Bitcoin payment account you approved in ${walletName}, then prepare the transfer again.`);
-    }
-    setState("waiting", `Review the Bitcoin transfer in ${walletName}…`);
-    current.sendAttempted = true;
-    const sent = satsConnectResult(await requestWalletSigning(provider, {
-      chain: "bitcoin", method: "request", args: ["sendTransfer", { recipients: [{ address: recipient, amount }] }],
-    }), walletName);
-    const txId = typeof sent.txid === "string" ? sent.txid.toLowerCase() : "";
-    if (!/^[0-9a-f]{64}$/.test(txId)) throw new Error("The wallet did not return a valid Bitcoin transaction ID.");
-    try {
-      await postResult({ ok: true, address: account.address, publicKey, keyType, networkId: "mainnet", walletId: selectedWallet, txId });
-    } catch (_) {
-      setState("error", `Your wallet reported transaction ${txId}. Return to Softfork and enter this ID in Activity if the transfer is still waiting.`);
-      return;
-    }
-    setState("done", `Sent by ${walletName}. Return to Softfork to check transaction ${txId}.`);
+    await checkAccount();
+    setState("waiting", `Review the Bitcoin transfer in ${name}…`);
+    // MetaMask's Sats Connect wrapper forces fill:true and would replace the approved inputs and fee.
+    const signed = metamask ? await requestWalletSigning(wallet.client, {
+      chain: "bitcoin", method: "invokeMethod", args: [{ scope: "bip122:000000000019d6689c085ae165831e93", request: {
+        method: "signPsbt", params: { psbt, account: { address: expectedAddress }, options: { fill: false, broadcast: false } },
+      } }],
+    }) : xverseResult(await requestWalletSigning(wallet, {
+      chain: "bitcoin", method: "request", args: ["signPsbt", { psbt, signInputs: { [expectedAddress]: inputIndexes }, broadcast: false }],
+    }));
+    if (signed?.txid != null) throw new Error(`${name} reported a broadcast. Check wallet activity before retrying.`);
+    const signedPsbt = signed?.psbt;
+    checkSignedPsbt(psbt, signedPsbt);
+    await checkAccount();
+    await releaseBitcoin({ ok: true, address: expectedAddress, publicKey, keyType, networkId: "mainnet",
+      walletId: selectedWallet, signedPsbt }, txid);
   } finally {
     for (const remove of cleanup) remove();
   }
 }
 
-// Resend: no wallet signs again. Rust answers this window's acknowledgement with the transaction the
-// wallet signed earlier, once its checks pass, and the window posts those same bytes.
+async function releaseBitcoin(result: Result, txid: string) {
+  const release = await postResult(result);
+  try {
+    checkSessionExpiry();
+    checkBitcoinRelease(release?.venue === "bitcoin" ? release.body : undefined, txid);
+  } catch (error) {
+    // The result was already accepted. Do not send a second answer for this request.
+    setState("error", errorMessage(error));
+    return;
+  }
+  await postRelease(release);
+}
+
+// A resend acknowledges the saved transaction without requesting another signature.
 export async function postBitcoin() {
   if (!/^[0-9a-f]{64}$/.test(current.session.txid)) throw new Error("The Bitcoin resend request is invalid.");
   showSummary(typeof current.session.summary === "string" ? current.session.summary : "");
   walletNote.textContent = `Transaction ${current.session.txid}, signed earlier in your wallet. No wallet is asked to sign again.`;
   walletNote.hidden = false;
-  await postRelease(await postResult({ ok: true }));
+  await releaseBitcoin({ ok: true }, current.session.txid);
 }

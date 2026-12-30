@@ -163,7 +163,8 @@ function toldRows({ legs = [], accounts = [], rows = [] }: Told, read?: Review, 
   const spender = read.lines.some(([label]) => label === "Permission for") ? ["Spender", "Permission for"] : [];
   // The transaction does not name Base's data fee, so there the app's total stays.
   const fee = !chainId || Number(chainId) === 8453, least = read.whole || read.lines.some(([, text]) => text.endsWith(" or more"));
-  const known = (label: string) => READ.has(label) || spender.includes(label) || !fee && FEES.includes(label) || least && label.startsWith("Minimum ");
+  const bitcoin = chainId === "bitcoin" ? ["From", "Recipient", "Network fee", "Inputs", "Change"] : [];
+  const known = (label: string) => READ.has(label) || bitcoin.includes(label) || spender.includes(label) || !fee && FEES.includes(label) || least && label.startsWith("Minimum ");
   // This page read the address, but the name the person saved it under only the app knows.
   const named = accounts.filter(([label, , address]) => label === "To" && address);
   // What a transfer sets off elsewhere, as a swap to another network does, only the app knows.
@@ -192,7 +193,7 @@ function drawPlan({ walletAction, plan, review }: Approval, later: PlanStep[], s
   }
   const read = planReview(steps);
   draw(read, read.shown.flatMap(({ index, step, label, read: own }) => {
-    const rows = toldRows(told[index], own, own && step.feeMost !== undefined ? step.chain : undefined);
+    const rows = toldRows(told[index], own, own && (step.feeMost !== undefined || step.chain === "bitcoin") ? step.chain : undefined);
     if (!own?.asks && !rows.length) throw new Error("This plan has a step nobody described. Nothing was approved.");
     const title = read.shown.length > 1 && own?.title || !own && told[index].title;
     return rows.length && title ? [[label, title], ...rows] : rows;
@@ -319,6 +320,9 @@ async function show(approval: Approval) {
     asked.again = await againOf(approval);
     asked.record = approval.plan && !approval.walletAction ? undefined : await recordOf(approval);
     const { walletAction } = approval;
+    if (walletAction?.kind === "alephium" && approval.plan) {
+      throw new Error("This Alephium transaction needs its own review on wallet.softfork.ai.");
+    }
     if (approval.plan) {
       const read = walletAction?.kind === "solana" ? await readSolanaAction(check, walletAction.data) : undefined;
       const message = walletAction?.kind === "hyperliquid" ? await messageReview(check, walletAction.data) : walletAction?.kind === "bitcoin" ? bitcoinReview(walletAction.data) : undefined;
@@ -327,7 +331,8 @@ async function show(approval: Approval) {
     } else {
       const read = await readReview(check, approval);
       if (shown !== asked) return;
-      draw(read, toldRows(approval.review, read, walletAction?.kind === "evm" ? walletAction.data.chainId : undefined), approval.review.more);
+      const chain = walletAction?.kind === "evm" ? walletAction.data.chainId : walletAction?.kind === "bitcoin" ? "bitcoin" : undefined;
+      draw(read, toldRows(approval.review, read, chain), approval.review.more);
     }
     settle();
   } catch (error) {

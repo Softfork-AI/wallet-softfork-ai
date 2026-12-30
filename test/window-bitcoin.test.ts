@@ -1,68 +1,111 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInContext } from "node:vm";
+import { bitcoinTransfer } from "./bitcoin.ts";
 import { functionSource } from "./page-source.ts";
 import { REFUSED, ROUTE, approveTestRequest, bitcoinAccount, metamaskBitcoinWindow, nativeBitcoinAddress, source, walletWindow, xverseWindow } from "./window.ts";
 
-function approveBitcoinSend(context: ReturnType<typeof walletWindow>, changed: Record<string, unknown> = {}) {
-  const { walletId, expectedAddress, publicKey, keyType } = context.request;
-  const recipient = walletId === "xverse" ? nativeBitcoinAddress : bitcoinAccount.address;
-  context.request = { kind: "sendBitcoin", walletId, expectedAddress, publicKey, keyType, recipient, amountSats: "1500", ...changed };
+type SigningWindow = ReturnType<typeof xverseWindow> | ReturnType<typeof metamaskBitcoinWindow>;
+
+function approveBitcoin(fixture: SigningWindow, changes: Record<string, unknown> = {}) {
+  const { context, state } = fixture;
+  const { walletId, publicKey, keyType } = context.request;
+  const transfer = bitcoinTransfer(keyType === "p2sh-p2wpkh");
+  context.request = { kind: "signBitcoin", walletId, ...transfer.data, publicKey, ...changes };
+  state.signed.psbt = transfer.signedPsbt;
   approveTestRequest(context, "bitcoin");
-  return { walletId, address: expectedAddress, publicKey, keyType, recipient };
+  return transfer;
 }
 
-test("wallet-led Bitcoin sends pass only the approved recipient and amount and deliver the wallet's ID", async () => {
-  for (const { context, calls } of [xverseWindow(), metamaskBitcoinWindow()]) {
-    const { recipient, ...account } = approveBitcoinSend(context);
-    await runInContext("run()", context);
-    assert.deepEqual(calls, [
-      ...(account.walletId === "xverse" ? [{ method: "wallet_getAccount", params: null }, { method: "wallet_getNetwork", params: null }] : []),
-      { method: "sendTransfer", params: { recipients: [{ address: recipient, amount: 1500 }] } },
-    ]);
-    assert.deepEqual(JSON.parse(JSON.stringify(context.result)), {
-      ok: true, ...account, networkId: "mainnet", txId: "ab".repeat(32),
-    });
+test("Xverse and MetaMask sign the exact reviewed inputs and only Rust's verified transaction is broadcast", async () => {
+  const nativeXverse = xverseWindow();
+  nativeXverse.context.request.keyType = "p2wpkh";
+  nativeXverse.state.addresses = [{ ...bitcoinAccount, address: nativeBitcoinAddress, addressType: "p2wpkh" }];
+  for (const fixture of [xverseWindow(), nativeXverse, metamaskBitcoinWindow()]) {
+    const { context, calls } = fixture;
+    const { walletId, publicKey } = context.request;
+    const { data: { expectedAddress: address, keyType, psbt }, signedPsbt, signedHex } = approveBitcoin(fixture);
+    const { posts, run } = bitcoinTransport("release", {}, context, { venue: "bitcoin", body: signedHex });
+    await run();
+    const account = [{ method: "wallet_getAccount", params: { addresses: ["payment"] } }, { method: "wallet_getNetwork", params: null }];
+    assert.deepEqual(calls, walletId === "xverse" ? [
+      ...account, { method: "signPsbt", params: { psbt, signInputs: { [address]: [0, 1] }, broadcast: false } }, ...account,
+    ] : [{
+      scope: "bip122:000000000019d6689c085ae165831e93", request: { method: "signPsbt",
+        params: { psbt, account: { address }, options: { fill: false, broadcast: false } } },
+    }]);
+    assert.deepEqual(posts.map(({ url }) => url), ["/api/wallet/result", MEMPOOL]);
+    assert.deepEqual(JSON.parse(posts[0].body), { ok: true, walletId, address, publicKey, keyType, networkId: "mainnet", signedPsbt });
+    assert.equal(posts[1].body, signedHex);
+    assert.equal(context.states.at(-1)[0], "done");
   }
 });
 
-test("wallet-led Bitcoin refuses a different account, network or invalid amount before submission", async () => {
+test("Bitcoin refuses a changed account, network, fee or input selection before signing", async () => {
   const xverse = xverseWindow();
   xverse.state.network = "Testnet";
   const metamask = metamaskBitcoinWindow();
   metamask.wallet.accounts[0].address = "bc1q" + "q".repeat(38);
-  const invalid = xverseWindow();
-  for (const [fixture, changes] of [[xverse, {}], [metamask, {}], [invalid, { amountSats: "2100000000000001" }]] as const) {
-    approveBitcoinSend(fixture.context, changes);
+  for (const [fixture, changes] of [[xverse, {}], [metamask, {}], [xverseWindow(), { feeSats: "1" }],
+    [metamaskBitcoinWindow(), { inputIndexes: [1] }], [xverseWindow(), { amountSats: "150001" }]] as const) {
+    approveBitcoin(fixture, changes);
     await runInContext("runAndReport()", fixture.context);
     assert.equal(fixture.context.result.ok, false);
-    assert.equal(fixture.context.result.submissionAttempted, false);
-    assert.equal(fixture.calls.some((call) => (call as { method: string }).method === "sendTransfer"), false);
+    assert.ok(fixture.calls.every((call) => (call as { method: string }).method?.startsWith("wallet_get")));
   }
 });
 
-test("wallet-led Bitcoin preserves a known ID when the wallet changes or delivery fails", async () => {
-  const { context, calls, listeners, state } = xverseWindow();
-  approveBitcoinSend(context);
-  state.duringSend = () => listeners.get("accountChange")?.();
-  runInContext(`setState = (state, text) => { if (state === "error") globalThis.errorText = text; };
-    postResult = async (result) => { globalThis.result = result; throw new Error("lost acknowledgment"); };`, context);
-  await runInContext("runAndReport()", context);
-  assert.equal(context.result.txId, "ab".repeat(32));
-  assert.match(context.errorText, new RegExp(context.result.txId));
-  assert.equal(calls.filter(({ method }) => method === "sendTransfer").length, 1);
-  assert.equal(listeners.size, 0);
-});
-
-test("a wallet-led Bitcoin error after dispatch leaves the submission outcome unknown", async () => {
-  const { context, state } = xverseWindow();
-  approveBitcoinSend(context);
-  state.duringSend = () => { throw Object.assign(new Error("Popup closed"), { code: -32000 }); };
+test("MetaMask without exact PSBT signing cannot fall back to a wallet-built payment", async () => {
+  const fixture = metamaskBitcoinWindow();
+  const { context, wallet, calls } = fixture;
+  Reflect.deleteProperty(wallet, "client");
+  Object.assign(wallet.features, { "sats-connect:": { provider: { request: (method: string) => calls.push(method) } } });
+  approveBitcoin(fixture);
   await runInContext("runAndReport()", context);
   assert.equal(context.result.ok, false);
-  assert.equal(context.result.submissionAttempted, true);
-  assert.equal(context.result.walletRejected, undefined);
-  assert.match(context.result.error, /check its activity/i);
+  assert.match(context.result.error, /version of MetaMask/);
+  assert.deepEqual(calls, []);
+});
+
+test("Bitcoin drops late signatures after expiry, account or network changes and never falls back to sending", async () => {
+  const changed = xverseWindow();
+  changed.state.duringSign = () => changed.listeners.get("accountChange")?.();
+  const switched = metamaskBitcoinWindow();
+  switched.state.duringSign = () => { switched.wallet.accounts = []; };
+  const network = xverseWindow();
+  network.state.duringSign = () => { network.state.network = "Testnet"; };
+  const expired = metamaskBitcoinWindow();
+  expired.state.duringSign = () => { expired.context.request.expiresAt = Date.now() - 1; };
+  const rejected = xverseWindow();
+  rejected.state.duringSign = () => { throw Object.assign(new Error("Rejected"), { code: 4001 }); };
+  for (const fixture of [changed, switched, network, expired, rejected]) {
+    approveBitcoin(fixture);
+    await runInContext("runAndReport()", fixture.context);
+    assert.equal(fixture.context.result.ok, false);
+    assert.equal(fixture.context.result.signedPsbt, undefined);
+    assert.equal(fixture.calls.filter((call: any) => !call.method?.startsWith("wallet_get")).length, 1);
+  }
+  assert.equal(changed.listeners.size, 0);
+  assert.match(expired.context.result.error, /expired/);
+  assert.match(rejected.context.result.error, /rejected/);
+});
+
+test("a missing or altered signature and a mismatched release never reach a Bitcoin service", async () => {
+  for (const failure of ["unsigned", "changed", "broadcast", "refused", "venue", "txid"]) {
+    const fixture = xverseWindow();
+    const { context } = fixture;
+    const { data, signedHex } = approveBitcoin(fixture);
+    if (failure === "unsigned") fixture.state.signed.psbt = data.psbt;
+    if (failure === "changed") fixture.state.signed.psbt = bitcoinTransfer(false).signedPsbt;
+    if (failure === "broadcast") Object.assign(fixture.state.signed, { txid: BITCOIN_TXID });
+    const { posts } = bitcoinTransport(failure === "refused" ? "refuse" : "release", {}, context, {
+      venue: failure === "venue" ? "solana" : "bitcoin", body: failure === "txid" ? bitcoinTransfer(false).signedHex : signedHex,
+    });
+    await runInContext("runAndReport()", context);
+    assert.deepEqual(posts.map(({ url }) => url), ["/api/wallet/result"], failure);
+    assert.equal(JSON.parse(posts[0].body).ok, !["unsigned", "changed", "broadcast"].includes(failure));
+    assert.equal(context.states.at(-1)[0], "error", failure);
+  }
 });
 
 test("MetaMask uses the maintained payment connection without treating its address bytes as a public key", async () => {
@@ -76,21 +119,19 @@ test("MetaMask uses the maintained payment connection without treating its addre
 
 const MEMPOOL = "https://mempool.space/api/tx";
 const BLOCKSTREAM = "https://blockstream.info/api/tx";
-const SIGNED_HEX = "0200000000010100";
-const BITCOIN_TXID = "ab".repeat(32);
+const { signedHex: SIGNED_HEX, txid: BITCOIN_TXID } = bitcoinTransfer();
 type Service = "takes" | "refuses" | "unreachable" | "hangs";
 
-/** A Resend with the real transport: Softfork answers `answer` with the release, and mempool.space
- * and Blockstream answer as `services` says. */
-function resendWindow(answer: "release" | "refuse", services: { mempool?: Service; blockstream?: Service } = {}) {
-  const context = walletWindow({});
-  context.request = { kind: "postBitcoin", txid: BITCOIN_TXID, summary: "Send 0.0005 BTC on Bitcoin mainnet to bc1q…" };
+/** Use the real result and release transports with simulated Softfork and Bitcoin services. */
+function bitcoinTransport(answer: "release" | "refuse", services: { mempool?: Service; blockstream?: Service } = {},
+  context = walletWindow({}), release = { venue: "bitcoin", body: SIGNED_HEX }) {
+  context.request ??= { kind: "postBitcoin", txid: BITCOIN_TXID, summary: "Send 0.0015 BTC on Bitcoin mainnet" };
   context.states = [];
   const posts: { url: string; body: string; headers?: Record<string, string> }[] = [];
-  const release = { venue: "bitcoin", body: SIGNED_HEX };
   context.fetch = async (url: string, options: { body: string; headers?: Record<string, string>; signal?: AbortSignal }) => {
     posts.push({ url, body: options.body, headers: options.headers });
     if (url === "/api/wallet/result") {
+      if (!JSON.parse(options.body).ok) return { ok: true, status: 204 };
       return answer === "release"
         ? { ok: true, status: 200, json: async () => ({ release }) }
         : { ok: false, status: 409, text: async () => JSON.stringify({ refused: REFUSED }) };
@@ -107,7 +148,7 @@ function resendWindow(answer: "release" | "refuse", services: { mempool?: Servic
 }
 
 test("a Resend posts exactly the transaction Rust released, as text/plain to mempool.space, only after Rust answered", async () => {
-  const { context, posts, run } = resendWindow("release");
+  const { context, posts, run } = bitcoinTransport("release");
   await run();
   assert.deepEqual(posts.map(({ url }) => url), ["/api/wallet/result", MEMPOOL], "Rust answers first, and is never told what mempool.space said");
   assert.deepEqual(JSON.parse(posts[0].body), { ok: true }, "it only acknowledges");
@@ -116,11 +157,11 @@ test("a Resend posts exactly the transaction Rust released, as text/plain to mem
 });
 
 test("a refusal from Rust or a malformed request posts no Bitcoin transaction anywhere", async () => {
-  const refused = resendWindow("refuse");
+  const refused = bitcoinTransport("refuse");
   await assert.rejects(refused.run(), (error: Error) => error.message === REFUSED);
   assert.deepEqual(refused.posts.map(({ url }) => url), ["/api/wallet/result"]);
   assert.ok(!refused.context.states.some(([state]: [string]) => state === "done"));
-  const { context, posts, run } = resendWindow("release");
+  const { context, posts, run } = bitcoinTransport("release");
   context.request.txid = "AB".repeat(32);
   await assert.rejects(run(), /resend request is invalid/);
   assert.deepEqual(posts, [], "a malformed Resend acknowledges nothing");
@@ -137,7 +178,7 @@ test("the window falls back to Blockstream when mempool.space is unreachable, do
     [{ mempool: "unreachable", blockstream: "unreachable" }, [MEMPOOL, BLOCKSTREAM], ["error", `Could not reach mempool.space or Blockstream. ${fallback}`]],
   ];
   for (const [services, urls, state] of cases) {
-    const { context, posts, run } = resendWindow("release", services);
+    const { context, posts, run } = bitcoinTransport("release", services);
     // Each post's time limit, cut to 1 ms so a service that never answers gives up at once. AbortSignal's own
     // timer would not keep Node 22 running until then.
     const limits: number[] = [];

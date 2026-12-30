@@ -4,13 +4,14 @@ import { createContext, runInContext } from "node:vm";
 import { keccak_256 } from "@noble/hashes/sha3";
 import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
+import { checkBitcoinRelease, checkSignedPsbt, readBitcoin } from "../src/bitcoin.ts";
 import { hex } from "../src/bytes.ts";
 import { signedTransaction } from "../src/ledger.ts";
 import { readWalletCall, sameWalletData } from "../src/wallet-check.ts";
 import { messageReview, readReview } from "../src/wallet-review.ts";
 import { pageSource } from "./page-source.ts";
 
-export const LIBRARIES = ["ledger.js", "trading-key-crypto.js", "wallet-check.js", "wallet-review.js"];
+export const LIBRARIES = ["ledger.js", "trading-key-crypto.js", "wallet-check.js", "wallet-review.js", "alephium.js", "bitcoin.js"];
 export const source = pageSource("window/main.js", LIBRARIES).replace(/void load\(\)\.catch\([^\n]+\);/, "");
 export const APP = "https://app.softfork.ai";
 export const WALLET = "https://wallet.softfork.ai";
@@ -79,12 +80,23 @@ export function walletWindow(wallet: Record<string, unknown>, fragment = "", loc
   });
   const context = createContext({
     window: { alephiumProviders: { alephium: wallet } }, location: { hash: `#${fragment}`, pathname: "/", origin: WALLET },
-    document: { querySelector: (selector: string) => selector === 'meta[name="softfork-app"]' ? { content: APP } : element(), createElement: element,
+    document: { hasFocus: () => true, querySelector: (selector: string) => selector === 'meta[name="softfork-app"]' ? { content: APP } : element(), createElement: element,
       get cookie() { return cookies.cookie; }, set cookie(text: string) { cookies.cookie = text; } },
     cookies,
     history: { replaceState() {} },
     setTimeout, clearTimeout, console, atob, btoa, localStorage, AbortController, AbortSignal,
+    readBitcoin, checkBitcoinRelease, checkSignedPsbt,
     keccak_256, TextEncoder, loadWalletCheck: async () => walletCheck, messageReview, readReview, readWalletCall, sameWalletData,
+    // Short stand-ins for the transactions in window-alephium.test.ts. Exercise decoding separately.
+    verifyAlephiumSignature: (id: string, key: string, signature: string) =>
+      key === account.publicKey && signature === (id === "ef".repeat(32) ? "12" : "cd").repeat(64),
+    readAlephium: async ({ unsignedTxs, call }: typeof alephiumTransfer) => ({
+      transactions: unsignedTxs.map((unsignedTx) => {
+        if (unsignedTx === "0000ab") return { unsignedTx, txId: "ab".repeat(32), fromGroup: 0, toGroup: call === "transfer" ? 3 : 0 };
+        if (unsignedTx === "0000cd") return { unsignedTx, txId: "ef".repeat(32), fromGroup: 2, toGroup: 0 };
+        throw new Error("Invalid Alephium transaction");
+      }),
+    }),
     crypto: { getRandomValues: (bytes: Uint8Array) => bytes.fill(42) },
   });
   runInContext(source, context);
@@ -153,13 +165,13 @@ export function xverseWindow() {
   const calls: { method: string; params: unknown }[] = [];
   const listeners = new Map<string, () => void>();
   const state = { addresses: [bitcoinAccount], network: "Mainnet",
-    sent: { txid: "AB".repeat(32) }, duringSend: () => {} };
+    signed: { psbt: "" }, duringSign: () => {} };
   context.window.XverseProviders = { BitcoinProvider: {
     request: async (method: string, params: unknown) => {
       calls.push({ method, params: JSON.parse(JSON.stringify(params)) });
-      if (method === "sendTransfer") state.duringSend();
+      if (method === "signPsbt") state.duringSign();
       const result = method === "wallet_getNetwork" ? { bitcoin: { name: state.network } }
-        : method === "sendTransfer" ? state.sent : { addresses: state.addresses };
+        : method === "signPsbt" ? state.signed : { addresses: state.addresses };
       return { jsonrpc: "2.0", id: "test", result };
     },
     addListener: ({ eventName, cb }: { eventName: string; cb: () => void }) => {
@@ -167,7 +179,7 @@ export function xverseWindow() {
       return () => listeners.delete(eventName);
     },
   } };
-  context.request = { kind: "sendBitcoin", walletId: "xverse", expectedAddress: bitcoinAccount.address, publicKey: bitcoinAccount.publicKey, keyType: "p2sh-p2wpkh" };
+  context.request = { kind: "signBitcoin", walletId: "xverse", expectedAddress: bitcoinAccount.address, publicKey: bitcoinAccount.publicKey, keyType: "p2sh-p2wpkh" };
   runInContext("current.session = request; postResult = async (result) => { globalThis.result = result; };", context);
   return { context, calls, listeners, state };
 }
@@ -175,22 +187,24 @@ export function xverseWindow() {
 export function metamaskBitcoinWindow() {
   const context = walletWindow({});
   const calls: unknown[] = [];
-  const state = { transfer: { txid: "AB".repeat(32) }, duringSend: () => {} };
+  const state = { signed: { psbt: "", txid: null }, duringSign: () => {} };
   const wallet = {
     name: "MetaMask", chains: ["bitcoin:mainnet", "bitcoin:testnet"],
     accounts: [{ address: nativeBitcoinAddress, publicKey: new TextEncoder().encode(nativeBitcoinAddress),
       chains: ["bitcoin:mainnet"], features: ["bitcoin:signTransaction"] }],
     features: {
       "bitcoin:connect": { connect: async (params: unknown) => { calls.push(params); return { accounts: wallet.accounts }; } },
-      "sats-connect:": { provider: { request: async (method: string, params: unknown) => {
-        calls.push({ method, params: JSON.parse(JSON.stringify(params)) });
-        state.duringSend();
-        return { jsonrpc: "2.0", id: null, result: state.transfer };
-      } } },
+    },
+    client: {
+      invokeMethod: async (input: unknown) => {
+        calls.push(structuredClone(input));
+        state.duringSign();
+        return state.signed;
+      },
     },
   };
   context.bitcoinStandardWallet = wallet;
-  context.request = { kind: "sendBitcoin", walletId: "metamask", expectedAddress: nativeBitcoinAddress, publicKey: "", keyType: "p2wpkh" };
+  context.request = { kind: "signBitcoin", walletId: "metamask", expectedAddress: nativeBitcoinAddress, publicKey: "", keyType: "p2wpkh" };
   runInContext("current.session = request; discoverWallets = async () => [{ name: 'MetaMask', bitcoin: bitcoinStandardWallet }]; postResult = async (result) => { globalThis.result = result; };", context);
   return { context, wallet, calls, state };
 }
@@ -198,7 +212,7 @@ export function metamaskBitcoinWindow() {
 /** Sending 1 ALPH from `account`: Rust's transfer request with the main transaction's gas pinned. */
 export const alephiumTransfer = {
   kind: "submitAlephium", expectedAddress: account.address, publicKey: account.publicKey, keyType: "default", walletId: "alephium",
-  call: "transfer", summary: "Send 1 ALPH",
+  call: "transfer", summary: "Send 1 ALPH", unsignedTxs: ["0000ab"],
   params: { destinations: [{ address: grouplessAccount.address, attoAlphAmount: "1000000000000000000", tokens: [] }], gasAmount: 20000, gasPrice: "100000000000" },
 };
 export const evmAddress = "0x1111111111111111111111111111111111111111";

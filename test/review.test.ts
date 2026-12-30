@@ -4,6 +4,7 @@ import test from "node:test";
 import { createContext, runInContext } from "node:vm";
 import { type AccountMeta, PublicKey, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import bs58 from "bs58";
+import { bitcoinTransfer } from "./bitcoin.ts";
 import { pageSource } from "./page-source.ts";
 import { hyperliquidMessage, OWNER, POLYMARKET_ALLOWS, POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS, POLYMARKET_CONDITION, POLYMARKET_MARKET, POLYMARKET_PAYS, POLYMARKET_SHARES, polymarketCall, polymarketCalls, polymarketOrder,
   tradingKeyMessage } from "./window.ts";
@@ -210,15 +211,56 @@ test("the review names the market of a Polymarket order from Polymarket itself, 
   for (const calls of [[POLYMARKET_COLLECTS], [POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS], [redeem(1)], [redeem(0), redeem(1)]]) assert.deepEqual(await review(polymarketCalls(calls)), collected);
   assert.deepEqual(asked.slice(0, 2), [`condition_ids=${POLYMARKET_CONDITION}`, `condition_ids=${POLYMARKET_CONDITION}&closed=true`]);
   assert.deepEqual((await review(polymarketCalls([POLYMARKET_ALLOWS, POLYMARKET_ALLOWS_SHARES])))?.lines, [["You allow", "Polymarket's own contracts to move the dollars and shares in this account when you trade or collect"], account]);
-  assert.deepEqual(await review(polymarketCalls([POLYMARKET_PAYS])), { title: "Withdraw 5 pUSD from Polymarket", lines: [["You withdraw", "5 pUSD"],
-    ["Paid to", "Polymarket's bridge, which passes it on as Softfork says\nThis page cannot check whose address this is", `0x${"33".repeat(20)}`], account] });
-
   const other = `0x${"cd".repeat(32)}`, [dollar, shares] = [POLYMARKET_ALLOWS.target, POLYMARKET_ALLOWS_SHARES.target], all = "f".repeat(64);
   for (const calls of [[], [polymarketCall(dollar, "095ea7b3", someone, all)], [polymarketCall(shares, "a22cb465", someone, 1)], [polymarketCall(shares, "a22cb465", POLYMARKET_COLLECTS.target, 0)], [polymarketCall(dollar, "095ea7b3", POLYMARKET_COLLECTS.target, all)],
     [polymarketCall(someone, "095ea7b3", "0xE111180000d2663C0091e4f400237545B87B996B", all)], [polymarketCall(shares, "a9059cbb", someone, 5)], [polymarketCall(shares, "f242432a", someone, someone, 1, 1, 160, 0)],
     [POLYMARKET_PAYS, POLYMARKET_PAYS], [POLYMARKET_ALLOWS, POLYMARKET_PAYS], [POLYMARKET_PAYS, POLYMARKET_ALLOWS], [POLYMARKET_COLLECTS, POLYMARKET_PAYS], [POLYMARKET_COLLECTS, POLYMARKET_ALLOWS],
     [redeem(1), redeem(1, other)], [redeem(2)], [{ ...POLYMARKET_ALLOWS, value: "1" }], [{ ...POLYMARKET_PAYS, data: `${POLYMARKET_PAYS.data}00` }]]) await assert.rejects(review(polymarketCalls(calls)), UNUSED, JSON.stringify(calls));
   for (const change of [{ wallet: someone }, { deadline: String(Math.floor(Date.now() / 1000) + 7_200) }]) await assert.rejects(review(polymarketCalls([POLYMARKET_PAYS], change)), UNUSED, JSON.stringify(change));
+});
+
+test("Polymarket withdrawals must pay the bridge address issued for this account, signer, chain and token", async (t) => {
+  const calls = polymarketCalls([POLYMARKET_PAYS], { deadline: String(Math.floor(Date.now() / 1000) + 300) });
+  const bridge = `0x${"33".repeat(20)}`;
+  const base = { chainId: 8453, token: USDC };
+  const review = (route = base, typedData: TypedData = calls, expectedAddress = OWNER) => readReview(check, {
+    walletAction: { kind: "hyperliquid", data: { typedData, expectedAddress, polymarketWithdrawal: route } },
+  });
+  const queried: unknown[] = [];
+  let response = () => Response.json({ address: { evm: bridge } }, { status: 201 });
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://bridge.polymarket.com/withdraw");
+    assert.deepEqual([init.method, init.credentials, init.redirect, init.referrerPolicy, init.cache],
+      ["POST", "omit", "error", "no-referrer", "no-store"]);
+    queried.push(JSON.parse(String(init.body)));
+    return response();
+  });
+  for (const [chainId, network, token, symbol] of [
+    [1, "Ethereum", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "USDC"],
+    [1, "Ethereum", "0xdac17f958d2ee523a2206206994597c13d831ec7", "USDT"],
+    [56, "BNB Chain", "0x55d398326f99059ff775485246999027b3197955", "USDT"],
+    [56, "BNB Chain", "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", "USDC"],
+    [8453, "Base", USDC, "USDC"],
+  ] as const) {
+    assert.deepEqual(await review({ chainId, token }), { title: "Withdraw 5 pUSD from Polymarket", lines: [
+      ["You withdraw", "5 pUSD"], ["Receive in", `Your wallet · ${symbol} on ${network}`, OWNER],
+      ["Through", "Polymarket’s bridge · Address verified", bridge],
+    ] });
+    assert.deepEqual(queried.pop(), { address: calls.message.wallet.toLowerCase(), recipientAddr: OWNER, toChainId: String(chainId), toTokenAddress: token });
+  }
+  const refused = /Could not verify the withdrawal address/;
+  for (const route of [{ ...base, chainId: 1 }, { ...base, chainId: 137 }, { ...base, token: "0x4200000000000000000000000000000000000006" },
+    { ...base, recipientAddr: bridge }]) await assert.rejects(review(route), refused);
+  await assert.rejects(review(base, calls, bridge), /not this wallet/);
+  await assert.rejects(review(base, polymarketCalls([POLYMARKET_PAYS], { deadline: "1" })), refused);
+  for (const data of [POLYMARKET_PAYS.data.replace("a9059cbb0", "a9059cbb1"), POLYMARKET_PAYS.data.replace("33".repeat(20), "00".repeat(20)),
+    POLYMARKET_PAYS.data.slice(0, -64) + "0".repeat(64)]) {
+    await assert.rejects(review(base, polymarketCalls([{ ...POLYMARKET_PAYS, data }], { deadline: calls.message.deadline })), UNUSED);
+  }
+  assert.deepEqual(queried, []);
+  for (response of [() => Response.json({ address: { evm: OWNER } }), () => Response.json({ address: {} }),
+    () => Response.json({ address: { evm: bridge } }, { status: 503 }), () => new Response("wrong format"),
+    () => { throw new TypeError("network unavailable"); }]) await assert.rejects(review(), refused);
 });
 
 /** An element as far as wallet-approval.js uses one. */
@@ -288,6 +330,24 @@ const actionId = "b".repeat(64);
 const review = { legs: [["You send", "7 USDC"]], accounts: [["Account", "Main"]], rows: [["Price impact", "0.1%"], ["Network", "Base"]], more: [] };
 const shown = { actionId, walletId: "metamask", walletAction: { kind: "evm", actionRef: { conversationId: "chat" }, data: swap }, locked: false, review };
 
+test("the slide uses the exact Bitcoin payment, change and fee, leaving the swap payout to Softfork", async () => {
+  const { data } = bitcoinTransfer(false);
+  const walletAction = { kind: "bitcoin", data: { ...data, publicKey: "" } };
+  const page = reviewPage();
+  const review = { legs: [["You send", "0.0015 BTC"], ["You receive at least", "120 USDC"]], more: [],
+    rows: [["From", data.expectedAddress], ["Recipient", data.recipient], ["Network fee", "estimate"], ["Inputs", "2 confirmed"], ["Change", "estimate"]] };
+  await page.deliver({ ...shown, walletAction, review });
+  assert.ok(page.root.text.startsWith(`You send 0.0015 BTC Paid to This account ${data.recipient} Network fee 0.000005 BTC (500 sats) Inputs 2 from your account ${data.expectedAddress} Change 0.000495 BTC back to the same account Network Bitcoin mainnet ✓ Read from what you are about to sign Worked out by Softfork You receive at least 120 USDC`));
+  assert.doesNotMatch(page.root.text, /estimate|confirmed/);
+  page.slide();
+  assert.equal(page.approved().length, 1);
+
+  const changed = reviewPage();
+  await changed.deliver({ ...shown, walletAction: { ...walletAction, data: { ...data, feeSats: "1" } } });
+  assert.match(changed.root.text, /could not verify the Bitcoin transaction/);
+  assert.equal(changed.knob(), null);
+});
+
 test("the review shows what it read, marks the rest as the app's word, and only a person's slide leaves the approval of it", async () => {
   const { answers, approved, cookies, deliver, knob, later, root, slide } = reviewPage({ inWalletWindow: true });
   assert.deepEqual(answers, [{ ready: true }]);
@@ -345,12 +405,9 @@ test("the review of an order leaves its bytes, a locked one leaves nothing, and 
 
   const unread = reviewPage();
   await unread.deliver({ ...shown, walletAction: { kind: "alephium", data: {} } });
-  assert.match(unread.root.text, /^This page could not read this transaction\. What follows is what Softfork says it does\. You send 7 USDC Account Main/);
+  assert.match(unread.root.text, /could not verify the Alephium transaction/);
+  assert.equal(unread.knob(), null);
   assert.doesNotMatch(unread.root.text, /Read from|Worked out/);
-
-  const bitcoin = reviewPage();
-  await bitcoin.deliver({ ...shown, walletAction: { kind: "bitcoin", data: { recipient: "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", amountSats: "150000" } } });
-  assert.match(bitcoin.root.text, /^You send 0\.0015 BTC Paid to This account bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 Network Bitcoin ✓ Read from what you are about to sign/);
 
   const refused = reviewPage();
   await refused.deliver({ ...shown, walletAction: { kind: "evm", data: { ...swap, value: "0x1" } } });

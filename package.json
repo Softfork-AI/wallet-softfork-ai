@@ -4,7 +4,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
-    "compile": "tsc -p tsconfig.site.json && vite build -c scripts/walletconnect.config.ts && vite build -c scripts/trading-key.config.ts",
+    "compile": "tsc -p tsconfig.site.json && vite build -c scripts/walletconnect.config.ts && vite build -c scripts/trading-key.config.ts && vite build -c scripts/alephium.config.ts && vite build -c scripts/bitcoin.config.ts",
     "build": "sh scripts/build-check.sh && pnpm compile && node scripts/package.ts",
     "test": "pnpm compile && tsc && node --test test/*.test.ts",
     "prove": "sh scripts/prove.sh --jobs 2",
@@ -13,8 +13,10 @@
   },
   "packageManager": "pnpm@10.15.1",
   "devDependencies": {
+    "@alephium/web3": "3.0.5",
     "@noble/curves": "1.9.7",
     "@noble/hashes": "1.8.0",
+    "@scure/btc-signer": "2.4.1",
     "@solana/web3.js": "1.99.0",
     "@types/node": "^22.20.2",
     "@walletconnect/sign-client": "2.21.8",

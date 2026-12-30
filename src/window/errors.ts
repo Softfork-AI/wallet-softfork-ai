@@ -6,9 +6,6 @@ export const rejectedInWallet = (error: any) => error?.code === 4001 || error?.c
 
 export function errorMessage(error: any): string {
   if (current.accountChanged) return "The wallet switched to a different account while this request was open. Prepare the action again.";
-  if (current.session?.kind === "sendBitcoin" && current.sendAttempted) {
-    return "The wallet did not confirm the Bitcoin send. Check its activity for a transaction ID before retrying.";
-  }
   if (rejectedInWallet(error)) return "The request was rejected in the wallet.";
   if (current.session?.kind === "submitEvmTransaction" && current.sendAttempted && error && (error.code === -32603 || error.message === "Unexpected error")) {
     const reason = evmWalletRefusal(error);

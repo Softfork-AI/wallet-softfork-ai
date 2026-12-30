@@ -79,8 +79,8 @@ async function takeWalletApproval(handle) {
 }
 const SIGNING_FIELDS = {
     solana: ["expectedAddress", "message", "messageBase64", "send"],
-    bitcoin: ["expectedAddress", "publicKey", "keyType", "recipient", "amountSats"],
-    alephium: ["expectedAddress", "publicKey", "keyType", "call", "params"],
+    bitcoin: ["expectedAddress", "publicKey", "keyType", "recipient", "amountSats", "feeSats", "psbt", "inputIndexes"],
+    alephium: ["expectedAddress", "publicKey", "keyType", "call", "params", "unsignedTxs"],
     hyperliquid: ["expectedAddress", "typedData", "domainSeparator", "messageHash"],
 };
 export async function bindWalletApproval() {
@@ -109,7 +109,8 @@ export async function bindWalletApproval() {
     }
     else {
         const data = signingData.data, session = current.session;
-        const fields = SIGNING_FIELDS[kind];
+        const fields = kind === "hyperliquid" && (Object.hasOwn(data, "polymarketWithdrawal") || Object.hasOwn(session, "polymarketWithdrawal"))
+            ? [...SIGNING_FIELDS[kind], "polymarketWithdrawal"] : SIGNING_FIELDS[kind];
         if (Object.keys(data).length !== fields.length || fields.some((key) => !Object.hasOwn(data, key)
             || Object.hasOwn(session, key) && !sameWalletData(data[key], session[key])))
             throw mismatch();

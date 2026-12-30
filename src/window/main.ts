@@ -6,9 +6,9 @@ import { HANDLE, PLAN_NEXT, readRecord, takeRecord } from "../records.ts";
 import { addAccounts, discover } from "./accounts.ts";
 import { submitAlephium } from "./alephium.ts";
 import { bindWalletApproval } from "./approval.ts";
-import { postBitcoin, sendBitcoin } from "./bitcoin.ts";
+import { postBitcoin, signBitcoin } from "./bitcoin.ts";
 import { confirmWithSignature } from "./confirm.ts";
-import { current, SIGNING_KINDS } from "./current.ts";
+import { checkSessionExpiry, current, SIGNING_KINDS } from "./current.ts";
 import { errorMessage, rejectedInWallet } from "./errors.ts";
 import { submitEvmTransaction } from "./evm.ts";
 import { APP_ORIGIN, beforeClosing, byId, card, footer, setState, showBackToSoftfork, showReview, showSummary, title, TITLES, walletNote } from "./page.ts";
@@ -38,6 +38,7 @@ function waitForNextStep(text = "Waiting for the network, then your wallet asks 
 }
 
 async function run() {
+  checkSessionExpiry();
   const { kind, walletAction, walletId } = current.session;
   const checked = current.approvalHandle || walletAction || Object.hasOwn(SIGNING_KINDS, kind) ? await bindWalletApproval() : undefined;
   if (kind === "confirm") return confirmWithSignature();
@@ -45,7 +46,7 @@ async function run() {
   if (kind === "discover") return discover();
   if (kind === "signTyped") return signTyped();
   if (kind === "submitAlephium") return submitAlephium();
-  if (kind === "sendBitcoin") return sendBitcoin();
+  if (kind === "signBitcoin") return signBitcoin();
   if (kind === "postBitcoin") return postBitcoin();
   if (kind === "submitEvmTransaction") return submitEvmTransaction(checked as Parameters<typeof submitEvmTransaction>[0]);
   if (kind === "sign" && !usesPhantom(walletId)) return signWithOtherWallet();
@@ -56,7 +57,6 @@ async function run() {
 /** What a failure says about sending, for the requests whose wallet sends by itself. */
 function sending(error: unknown) {
   const { kind, send, walletAction } = current.session;
-  if (kind === "sendBitcoin") return { submissionAttempted: current.sendAttempted };
   const solanaSends = kind === "sign" && (send === true || walletAction?.kind === "solana" && walletAction.data?.send === true);
   if (!solanaSends && kind !== "submitEvmTransaction" && kind !== "submitAlephium") return {};
   return { submissionAttempted: current.sendAttempted, walletRejected: rejectedInWallet(error) };
@@ -232,7 +232,7 @@ async function openSession(token: string) {
   if (!/^[0-9a-f]{64}$/.test(current.resultToken)) throw new Error("Softfork returned an invalid wallet session.");
   if (!TITLES[current.session.kind]) throw new Error("Softfork sent an unsupported wallet request.");
   title.textContent = TITLES[current.session.kind];
-  footer.hidden = !["sign", "signTyped", "submitAlephium", "sendBitcoin", "submitEvmTransaction"].includes(current.session.kind);
+  footer.hidden = !["sign", "signTyped", "submitAlephium", "signBitcoin", "submitEvmTransaction"].includes(current.session.kind);
   showSummary(current.session.kind === "sign" && typeof current.session.summary === "string" ? current.session.summary : "");
 
   setState("waiting", current.session.kind === "disconnect" ? "Disconnecting Phantom…" : current.session.kind === "addAccounts" || current.session.kind === "discover" ? "Looking for wallets…"

@@ -3,8 +3,16 @@ Copyright 2026 Softfork AB
 
 Softfork's original code is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-`site/walletconnect.js` and `site/trading-key-crypto.js` are bundles of these packages, under
+`site/alephium.js`, `site/bitcoin.js`, `site/walletconnect.js` and `site/trading-key-crypto.js` are bundles of these packages, under
 their own licences.
+
+
+GNU Lesser General Public License, Version 3 or later (see LICENSE-Alephium)
+
+- @alephium/web3 3.0.5, Copyright 2018–2022 The Alephium Authors
+  Source and build instructions available in the published package at
+  https://registry.npmjs.org/@alephium/web3/-/web3-3.0.5.tgz
+  The wallet build bundles the SDK with src/alephium.ts using scripts/alephium.config.ts.
 
 
 Apache License, Version 2.0 (see LICENSE)
@@ -24,9 +32,11 @@ Apache License, Version 2.0, and MIT
 MIT
 
 - @noble/curves 1.9.1: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
-- @noble/curves 1.9.7: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
-- @noble/hashes 1.8.0: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
-- @scure/base 1.2.6: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+- @noble/curves 1.9.7, 2.4.0: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+- @noble/hashes 1.8.0, 2.4.0: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+- @scure/base 1.2.6, 2.4.0: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+- @scure/btc-signer 2.4.1: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+- micro-packed 0.11.1: Copyright (c) 2022 Paul Miller (https://paulmillr.com)
 - @walletconnect/environment 1.0.1: Copyright (c) 2022 WalletConnect, Inc.
 - @walletconnect/events 1.0.1: Copyright (c) 2022 WalletConnect, Inc.
 - @walletconnect/heartbeat 1.2.2: Copyright (c) 2022 WalletConnect, Inc.

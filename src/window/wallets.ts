@@ -1,5 +1,5 @@
 // The wallets this browser has, whichever way they announce themselves, and the one place that asks them to sign.
-import { current } from "./current.ts";
+import { checkSessionExpiry, current } from "./current.ts";
 
 /** What a wallet extension or WalletConnect's SDK puts in front of this page. Untyped on purpose: it is other
  * people's code, so whatever comes back from it is checked where it is used. */
@@ -20,7 +20,6 @@ type SolanaSigningCall =
 export type WalletConnectCall = EvmSigningCall | TypedSigningCall | SolanaSigningCall;
 type OverWalletConnect<Call> = { topic: string; chainId: string; request: Call; expiry: number };
 type SolanaStandardInput = { account: WalletStandardAccount; chain: "solana:mainnet"; transaction: Uint8Array };
-type AlephiumSigner = { signerAddress: string; signerKeyType: string; gasAmount: unknown; gasPrice: unknown };
 
 /** Everything this window ever asks a wallet to sign or send. */
 export type WalletSigningInput =
@@ -30,9 +29,10 @@ export type WalletSigningInput =
   | { chain: "solana"; method: "signTransaction"; args: [SolanaStandardInput] }
   | { chain: "solana"; method: "signAndSendTransaction"; args: [SolanaStandardInput & { options: { preflightCommitment: "confirmed" } }] }
   | { chain: "solana"; method: "signMessage"; args: [{ account: WalletStandardAccount; message: Uint8Array }] }
-  | { chain: "bitcoin"; method: "request"; args: ["sendTransfer", { recipients: [{ address: string; amount: number }] }] }
-  | { chain: "alephium"; method: "signAndSubmitExecuteScriptTx"; args: [AlephiumSigner & { bytecode: unknown; attoAlphAmount: unknown; tokens: unknown; group: 0 }] }
-  | { chain: "alephium"; method: "signAndSubmitTransferTx"; args: [AlephiumSigner & { destinations: unknown }] }
+  | { chain: "bitcoin"; method: "request"; args: ["signPsbt", { psbt: string; signInputs: Record<string, number[]>; broadcast: false }] }
+  | { chain: "bitcoin"; method: "invokeMethod"; args: [{ scope: "bip122:000000000019d6689c085ae165831e93";
+      request: { method: "signPsbt"; params: { psbt: string; account: { address: string }; options: { fill: false; broadcast: false } } } }] }
+  | { chain: "alephium"; method: "signUnsignedTx"; args: [{ signerAddress: string; signerKeyType: string; unsignedTx: string }] }
   | { chain: "hyperliquid"; method: "request"; args: [TypedSigningCall | OverWalletConnect<TypedSigningCall>] }
   | { chain: "hyperliquid"; method: "ethereumSignHashes"; args: [string, string, string] };
 
@@ -48,6 +48,7 @@ declare global {
 
 /** The window chooses the wallet method and passes these arguments through directly. */
 export function requestWalletSigning(wallet: Extension, input: WalletSigningInput): Promise<any> {
+  checkSessionExpiry();
   return wallet[input.method](...input.args);
 }
 
@@ -59,8 +60,8 @@ export function bitcoinWallet() {
 function alephiumWallet() {
   const wallet = window.alephiumProviders && window.alephiumProviders.alephium;
   return wallet && wallet.id === "alephium" && wallet.name === "Alephium"
-    && typeof wallet.enable === "function" && typeof wallet.signAndSubmitExecuteScriptTx === "function"
-    && typeof wallet.signAndSubmitTransferTx === "function" ? wallet : null;
+    && typeof wallet.enable === "function" && typeof wallet.getSelectedAccount === "function"
+    && typeof wallet.signUnsignedTx === "function" ? wallet : null;
 }
 
 export function waitForAlephiumWallet() {
@@ -113,7 +114,7 @@ export async function discoverWallets(): Promise<WalletItem[]> {
     }
     if (String(wallet.name).toLowerCase() === "metamask" && wallet.chains?.includes("bitcoin:mainnet")
       && typeof wallet.features["bitcoin:connect"]?.connect === "function"
-      && typeof wallet.features["sats-connect:"]?.provider?.request === "function") {
+      && typeof wallet.client?.invokeMethod === "function") {
       entry(String(wallet.name), wallet.icon).bitcoin = wallet;
     }
   }

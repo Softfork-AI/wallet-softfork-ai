@@ -1,10 +1,12 @@
-// Alephium transactions, which its wallet builds, signs and sends from the request.
-import { current } from "./current.ts";
-import { connectOnClick, setState, showSummary, walletNote } from "./page.ts";
+// The extension signs the reviewed Alephium transactions. This window submits them directly.
+import { readAlephium, verifyAlephiumSignature } from "../alephium.ts";
+import { checkSessionExpiry, current } from "./current.ts";
+import { connectButton, connectOnClick, setState, showLines, walletNote } from "./page.ts";
 import { postResult } from "./results.ts";
 import { type Extension, requestWalletSigning, settleOrNull, waitForAlephiumWallet } from "./wallets.ts";
 
 const ALEPHIUM_OPTIONS = { networkId: "mainnet" };
+const SUBMIT_ALEPHIUM = { url: "https://node.mainnet.alephium.org/transactions/submit" };
 
 type AlephiumAccount = { address: string; publicKey: string; keyType: string; group?: number };
 
@@ -26,40 +28,85 @@ export async function alephiumAccounts(wallet: Extension, keyType = "gl-secp256k
   return [{ address: account.address, publicKey: account.publicKey, keyType: account.keyType, networkId: "mainnet" }];
 }
 
-// The Alephium wallet builds, signs and sends Rust's request itself; this page passes on only
-// what it returns, which Rust checks.
+// The extension only signs while this tab has focus. After a popup it can take another click.
+async function waitForAlephiumFocus() {
+  if (document.hasFocus()) return;
+  setState("waiting", "Continue in this tab to request the next Alephium signature.");
+  await new Promise<void>((resolve) => {
+    connectButton.textContent = "Continue";
+    connectButton.hidden = false;
+    connectButton.onclick = () => {
+      connectButton.onclick = null;
+      connectButton.hidden = true;
+      resolve();
+    };
+  });
+}
+
+// Collect and verify every signature before sending even the first funding transfer.
+// The extension's combined sign-and-send method cannot handle groupless accounts.
 export async function submitAlephium() {
+  const session = current.session;
   const wallet = await waitForAlephiumWallet();
-  if (!wallet || current.session.walletId !== wallet.id) throw new Error("Alephium was not found in this browser profile.");
-  const params = current.session.params;
-  if (!["default", "gl-secp256k1"].includes(current.session.keyType) || !["executeScript", "transfer"].includes(current.session.call)
-    || !params || typeof params !== "object") {
-    throw new Error("The Alephium request is invalid.");
-  }
-  showSummary(typeof current.session.summary === "string" ? current.session.summary : "");
+  const { expectedAddress, publicKey, keyType, walletId } = session;
+  if (!wallet || walletId !== wallet.id) throw new Error("Alephium was not found or cannot sign the reviewed transaction. Check that the extension is installed and up to date.");
+  const { transactions } = await readAlephium(session);
   let disconnected = false;
-  const options = { ...ALEPHIUM_OPTIONS, keyType: current.session.keyType, onDisconnected: () => { disconnected = true; } };
+  const options = { ...ALEPHIUM_OPTIONS, keyType, onDisconnected: () => { disconnected = true; } };
   const connected = typeof wallet.enableIfConnected === "function" ? await settleOrNull(wallet.enableIfConnected(options), 1500) : null;
-  const account = checkedAlephiumAccount(wallet, connected || await connectOnClick(wallet.name, () => wallet.enable(options)), current.session.keyType);
-  const matchesPreparedAccount = (selected: AlephiumAccount) => !disconnected && selected.address === current.session.expectedAddress
-    && selected.publicKey.toLowerCase() === String(current.session.publicKey).toLowerCase() && selected.keyType === current.session.keyType;
-  if (!matchesPreparedAccount(account)) throw new Error("Alephium is using a different account. Select the account this action was prepared for and try again.");
-  setState("waiting", "Review the transaction in Alephium…");
-  const signer = { signerAddress: account.address, signerKeyType: account.keyType };
-  const gas = { gasAmount: params.gasAmount, gasPrice: params.gasPrice };
-  current.sendAttempted = true;
-  const sent = await requestWalletSigning(wallet, current.session.call === "executeScript"
-    ? { chain: "alephium", method: "signAndSubmitExecuteScriptTx",
-        args: [{ ...signer, bytecode: params.bytecode, attoAlphAmount: params.attoAlphAmount, tokens: params.tokens, group: 0, ...gas }] }
-    : { chain: "alephium", method: "signAndSubmitTransferTx", args: [{ ...signer, destinations: params.destinations, ...gas }] });
-  let changed = false;
-  try { changed = !matchesPreparedAccount(checkedAlephiumAccount(wallet, await wallet.getSelectedAccount(), current.session.keyType)); } catch (_) { changed = true; }
-  // A script's result names its group once; a transfer its two.
-  const leg = (tx: any) => ({ unsignedTx: tx?.unsignedTx, txId: tx?.txId, signature: tx?.signature,
-    fromGroup: tx?.fromGroup ?? tx?.groupIndex, toGroup: tx?.toGroup ?? tx?.groupIndex });
-  const message = await postResult({ ok: true, address: account.address, publicKey: account.publicKey, keyType: account.keyType,
-    networkId: "mainnet", ...leg(sent), fundingTxs: Array.isArray(sent?.fundingTxs) ? sent.fundingTxs.map(leg) : [],
-    submissionAttempted: true, walletId: wallet.id });
-  setState("done", message || (changed ? "Sent by Alephium, which changed accounts meanwhile. Return to Softfork; it checks what your wallet sent."
-    : "Sent by Alephium. Return to Softfork; it checks what your wallet sent."));
+  const account = checkedAlephiumAccount(wallet, connected || await connectOnClick(wallet.name, () => wallet.enable(options)), keyType);
+  const matches = (selected: AlephiumAccount) => !disconnected && selected.address === expectedAddress
+    && selected.publicKey.toLowerCase() === publicKey.toLowerCase() && selected.keyType === keyType;
+  if (!matches(account)) throw new Error("Alephium is using a different account. Select the account this action was prepared for and try again.");
+  const checkAccount = async () => {
+    const selected = checkedAlephiumAccount(wallet, await wallet.getSelectedAccount(), keyType);
+    if (session !== current.session || !matches(selected)) throw new Error("Alephium changed accounts or the request closed.");
+    checkSessionExpiry();
+  };
+
+  const signed: { unsignedTx: string; txId: string; signature: string; fromGroup: number; toGroup: number }[] = [];
+  for (const { unsignedTx, txId, fromGroup, toGroup } of transactions) {
+    const step = signed.length + 1, total = transactions.length;
+    showLines([["Transaction ID", txId]]);
+    await waitForAlephiumFocus();
+    await checkAccount();
+    if (!document.hasFocus()) throw new Error("Keep this tab active to sign in Alephium. Nothing was sent.");
+    const label = total === 1 ? "" : `${step === total ? "Final transaction" : "Funding transfer"} ${step} of ${total}. `;
+    setState("waiting", `${label}Compare this ID with the one in Alephium’s “Sign Raw TX” prompt before signing.`);
+    const result = await requestWalletSigning(wallet, { chain: "alephium", method: "signUnsignedTx",
+      args: [{ signerAddress: expectedAddress, signerKeyType: keyType, unsignedTx }] });
+    const signature = result?.signature;
+    if (result?.unsignedTx !== unsignedTx || result.txId !== txId || result.fromGroup !== fromGroup || result.toGroup !== toGroup
+      || result.fundingTxs != null || typeof signature !== "string" || !/^[0-9a-f]{128}$/i.test(signature)
+      || !verifyAlephiumSignature(txId, publicKey, signature)) {
+      throw new Error("Alephium did not sign the reviewed transaction. Nothing was sent.");
+    }
+    signed.push({ unsignedTx, txId, fromGroup, toGroup, signature });
+  }
+
+  // A missing response may mean the transaction is already out. Never retry automatically.
+  for (const [i, { unsignedTx, signature, txId, fromGroup, toGroup }] of signed.entries()) {
+    try {
+      await checkAccount();
+      setState("waiting", `Sending to Alephium (${i + 1} of ${signed.length})…`);
+      current.sendAttempted = true;
+      const response = await fetch(SUBMIT_ALEPHIUM.url, {
+        method: "POST", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10_000),
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unsignedTx, signature }),
+      });
+      const receipt = response.ok && await response.json();
+      if (receipt?.txId !== txId || receipt.fromGroup !== fromGroup || receipt.toGroup !== toGroup) {
+        throw new Error("Alephium did not confirm this submission.");
+      }
+    } catch (error) {
+      if (!current.sendAttempted) throw error;
+      showLines(signed.slice(0, i + 1).map(({ txId }, index) => [index < i ? `Funding ${index + 1}` : "Check status", txId]));
+      if (!i) throw new Error(`Alephium may have received this transaction. Check the ID before retrying. Expected ID ${txId}.`);
+      throw new Error(`Alephium accepted funding and fees may apply. Check these transaction IDs before retrying. Last funding ID ${signed[i - 1].txId}.`);
+    }
+  }
+  const main = signed.pop()!;
+  const message = await postResult({ ok: true, address: expectedAddress, publicKey, keyType,
+    networkId: "mainnet", ...main, fundingTxs: signed, submissionAttempted: true, walletId });
+  setState("done", message || "Sent to Alephium. Return to Softfork to check the result.");
 }

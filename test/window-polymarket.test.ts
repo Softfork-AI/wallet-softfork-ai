@@ -7,7 +7,8 @@ import { OWNER, POLYMARKET_ALLOWS, POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS
   walletConnectWindow, walletWindow, wcEvm, wcSession } from "./window.ts";
 
 // The review's own look at the market, apart from what the window asks.
-mock.method(globalThis, "fetch", async () => Response.json([POLYMARKET_MARKET]));
+mock.method(globalThis, "fetch", async (url: string) => url === "https://bridge.polymarket.com/withdraw"
+  ? Response.json({ address: { evm: `0x${"33".repeat(20)}` } }) : Response.json([POLYMARKET_MARKET]));
 
 const CLOB = "https://clob.polymarket.com";
 const GEOBLOCK = "https://polymarket.com/api/geoblock";
@@ -115,9 +116,14 @@ const RELAYER = "https://relayer-v2.polymarket.com";
 
 /** A wallet window asked to sign what a Polymarket account does, whose relayer answers `submits` in turn. */
 async function accountWindow(calls: Parameters<typeof polymarketCalls>[0], requests: number, { blocked = false, submits = [] as string[], deployed = [true] as (boolean | string)[] } = {}) {
-  const action = polymarketCalls(calls), wallet = action.message.wallet;
+  const action = polymarketCalls(calls, { deadline: String(Math.floor(Date.now() / 1000) + 300) }), wallet = action.message.wallet;
   const made = await polymarketWindow("extension", { blocked }, { chain: "0x89", action });
   const { context } = made;
+  if (calls.includes(POLYMARKET_PAYS)) {
+    const route = { chainId: 8453, token: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" };
+    context.request.walletAction.data.polymarketWithdrawal = route;
+    context.approval.walletAction.data.polymarketWithdrawal = { ...route };
+  }
   const polymarket = context.fetch;
   const body = JSON.stringify({ wallet, requests: Array.from({ length: requests }, (_, index) => ({ headers: { POLY_BUILDER_SIGNATURE: `proof-${index}` }, body: `{"request":${index}}` })) });
   const sent: { url: string; proof?: string; body?: string }[] = [];
@@ -163,5 +169,21 @@ test("an account is not opened where Polymarket is blocked, and a refusal is sho
     await refused.sign();
     assert.equal(refused.sent.filter(({ url }) => url === "/submit").length, 1, "nothing follows an account that was not made");
     assert.deepEqual([...refused.context.states.at(-1)], ["error", 'Polymarket answered: "invalid signature". Return to Softfork; it checks whether the action landed.']);
+  }
+});
+
+test("a withdrawal cannot change its approved destination or take a route from the signing session", async () => {
+  for (const change of ["chain", "token", "session", "missing"]) {
+    const { context, sign, asked, sent } = await accountWindow([POLYMARKET_PAYS], 1);
+    const data = context.request.walletAction.data;
+    if (change === "chain") data.polymarketWithdrawal.chainId = 1;
+    if (change === "token") data.polymarketWithdrawal.token = `0x${"44".repeat(20)}`;
+    if (change === "session") context.request.polymarketWithdrawal = { chainId: 56 };
+    if (change === "missing") {
+      delete data.polymarketWithdrawal;
+      delete context.approval.walletAction.data.polymarketWithdrawal;
+    }
+    await assert.rejects(sign(), /differs from your Softfork approval|Could not verify the withdrawal address/);
+    assert.deepEqual([asked, sent], [[], []], change);
   }
 });

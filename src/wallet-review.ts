@@ -1,9 +1,11 @@
 // The lines of a review, made from the bytes about to be signed as wallet-check.wasm reads them, and
 // from this page's own names. Nothing here comes from Softfork's server or its app.
+import { readAlephium, type AlephiumRequest } from "./alephium.ts";
+import { readBitcoin, type BitcoinRequest } from "./bitcoin.ts";
 import { base58, fromBase58, fromBase64, fromHex, hex } from "./bytes.ts";
 import { callOf, type CheckedCall, type CheckedFacts, type TradingKeyAction, polymarketMarket, readAnyCall, readMessage, readSolana, readTradingKeyAction } from "./wallet-check.ts";
 import { keccak_256 } from "./trading-key-crypto.ts";
-import type { EvmTransaction, SolanaMessage, TypedData, WalletAction } from "./types.d.ts";
+import type { EvmTransaction, SolanaMessage, TypedRequest, WalletAction } from "./types.d.ts";
 import TOKENS, { CALLED, CONTRACTS, marketName } from "./wallet-tokens.ts";
 
 /** `whole` says the lines name every amount that comes of the action, as they cannot for a transfer. `asks`
@@ -284,22 +286,47 @@ function ownsPolymarket(owner: string, account: string) {
   return [...CODES.map((code) => madeAt(ACCOUNTS, keccak(terms), keccak(code + terms))), madeAt(OLDEST_ACCOUNTS, keccak(word), OLDEST_CODE_HASH)].includes(account);
 }
 
+// The signed transfer names only the bridge. Ask the bridge directly for the route to this
+// signer, both when displaying the slide and again in the signing window.
+async function withdrawalReview(request: TypedRequest, account: string, to: string, amount: string): Promise<Review> {
+  const { expectedAddress, polymarketWithdrawal: destination, typedData } = request;
+  const refused = new Error("Could not verify the withdrawal address with Polymarket. Nothing was signed.");
+  if (!destination || Object.keys(destination).length !== 2) throw refused;
+  const { chainId, token } = destination;
+  if (![1, 56, 8453].includes(chainId) || typeof token !== "string" || !/^0x[0-9a-f]{40}$/.test(token)) throw refused;
+  const symbol = TOKENS[chainId][token]?.[0];
+  if (symbol !== "USDC" && symbol !== "USDT") throw refused;
+  const recipient = expectedAddress.toLowerCase();
+  const deadline = Number(typedData.message.deadline) * 1000;
+  if (Date.now() >= deadline || [account, recipient, token].includes(to)) throw refused;
+  const body = { address: account, toChainId: String(chainId), toTokenAddress: token, recipientAddr: recipient };
+  const address = await fetch("https://bridge.polymarket.com/withdraw", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10_000),
+  }).then(async (reply) => reply.ok ? (await reply.json())?.address?.evm : undefined).catch(() => undefined);
+  if (typeof address !== "string" || address.toLowerCase() !== to || Date.now() >= deadline) throw refused;
+
+  const value = `${units(amount, 6)} pUSD`;
+  return { title: `Withdraw ${value} from Polymarket`, lines: [
+    ["You withdraw", value], ["Receive in", `Your wallet · ${symbol} on ${NETWORKS[chainId][0]}`, recipient],
+    ["Through", "Polymarket’s bridge · Address verified", to],
+  ] };
+}
+
 /** The lines of a message for Hyperliquid or Polymarket, which the wallet at `expectedAddress` is asked to sign. */
-export async function messageReview(check: WebAssembly.Instance, { typedData, expectedAddress }: { typedData: TypedData; expectedAddress: string }): Promise<Review> {
+export async function messageReview(check: WebAssembly.Instance, request: TypedRequest): Promise<Review> {
+  const { typedData, expectedAddress } = request;
   const read = readMessage(check, typedData);
-  if (!read) throw new Error("This message is not one Softfork uses. Nothing was signed.");
+  if (!read || request.polymarketWithdrawal !== undefined && read.operation !== "polymarket_withdraw") throw new Error("This message is not one Softfork uses. Nothing was signed.");
   if (read.operation === "move") return { title: `Move ${read.amount} USDC`, whole: true, lines: [["You move", `${read.amount} USDC`], ["To", `Your own ${read.toPerps ? "perps" : "spot"} balance on Hyperliquid`]] };
   if (read.operation === "pay") return { title: `Send ${read.amount} ${read.token.split(":")[0]}`, lines: [["You send", `${read.amount} of Hyperliquid's token`, read.token], ["Paid to", "This account on Hyperliquid", read.to]] };
   if (read.operation === "bridge") return { title: `Send ${read.amount} USDC from Hyperliquid`, lines: [["You send", `${read.amount} USDC`], ["From", `Your ${read.fromSpot ? "spot" : "perps"} balance on Hyperliquid`], ["Paid to", "Mayan's contract, which passes it on as Softfork says", MAYAN]] };
   if (read.operation === "trading_key") return read.key ? { title: "Allow a trading key", lines: [["Trading key", "Trades on Hyperliquid for your account for an hour, without asking your wallet", read.key]] }
     : { title: "Remove the trading key", lines: [["Trading key", "None"]] };
-  if (!ownsPolymarket(expectedAddress, read.account)) throw new Error("This is for a Polymarket account that is not this wallet's. Nothing was signed.");
+  if (!/^0x[0-9a-f]{40}$/i.test(expectedAddress) || !ownsPolymarket(expectedAddress, read.account)) throw new Error("This is for a Polymarket account that is not this wallet's. Nothing was signed.");
   const account: Line = ["Polymarket account", "Yours\nIt belongs to the wallet you sign with"];
   if (read.operation === "polymarket_open") return { title: "Set up your Polymarket account", lines: [["You allow", "Polymarket's own contracts to move the dollars and shares in this account when you trade or collect"], account] };
-  if (read.operation === "polymarket_withdraw") {
-    const amount = `${units(read.amount, 6)} pUSD`;
-    return { title: `Withdraw ${amount} from Polymarket`, lines: [["You withdraw", amount], ["Paid to", "Polymarket's bridge, which passes it on as Softfork says\nThis page cannot check whose address this is", read.to], account] };
-  }
+  if (read.operation === "polymarket_withdraw") return withdrawalReview(request, read.account, read.to, read.amount);
   const { question, outcome } = await polymarketMarket(read), market: Line = ["Market", question];
   if (read.operation === "polymarket_collect") return { title: "Collect from Polymarket", lines: [market, ["You collect", "What your shares in this market are worth now that it is settled"], account] };
   const { buys } = read, [gives, gets] = [BigInt(read.gives), BigInt(read.gets)];
@@ -311,18 +338,56 @@ export async function messageReview(check: WebAssembly.Instance, { typedData, ex
     [buys ? "Highest price" : "Lowest price", `${price}¢ a share`], account] };
 }
 
-/** Whom a Bitcoin wallet is asked to pay, and how much: it picks the coins and the fee itself. */
-export function bitcoinReview({ recipient, amountSats }: { recipient: string; amountSats: string }): Review {
-  const amount = `${units(amountSats, 8)} BTC`;
-  return { title: `Send ${amount}`, lines: [["You send", amount], ["Paid to", "This account", recipient], ["Network", "Bitcoin"]] };
+export function bitcoinReview(data: BitcoinRequest): Review {
+  const { amount, change, fee } = readBitcoin(data);
+  const payment = `${units(amount, 8)} BTC`;
+  const lines: Line[] = [
+    ["You send", payment], ["Paid to", "This account", data.recipient],
+    ["Network fee", `${units(fee, 8)} BTC (${fee} sats)`],
+    ["Inputs", `${data.inputIndexes.length} from your account`, data.expectedAddress],
+  ];
+  if (change) lines.push(["Change", `${units(change, 8)} BTC back to the same account`]);
+  lines.push(["Network", "Bitcoin mainnet"]);
+  return { title: `Send ${payment}`, lines };
 }
 
-/** What this page reads in an action, or nothing for Alephium, whose own wallet says it. */
+// A transfer names its exact recipient and amounts. A script names code to execute.
+// The app's simulation and expected payouts stay separate from what the bytes establish.
+async function alephiumReview(data: AlephiumRequest): Promise<Review> {
+  const { transactions, payment, fee } = await readAlephium(data);
+  const lines: Line[] = [];
+  if (payment) {
+    for (const { id, amount } of payment.tokens) {
+      const known = TOKENS.alephium[id];
+      lines.push(["You send", known ? `${units(amount, known[1])} ${known[0]}` : `${units(amount, 0)} atomic units`, id]);
+    }
+    lines.push([payment.tokens.length ? "Included ALPH" : "You send", `${units(payment.attoAlphAmount, 18)} ALPH`],
+      ["Paid to", "This account", payment.address]);
+  } else {
+    lines.push(["Action", "Run an Alephium script\nThe script determines what you receive."]);
+    const main = transactions.at(-1)!;
+    for (const id of main.contracts) lines.push(["Contract ID", "Referenced by the script", id]);
+    for (const { id, amount } of main.approvals) {
+      const native = id === "00".repeat(32);
+      const [symbol, decimals] = native ? ["ALPH", 18] as const : TOKENS.alephium[id] ?? ["atomic units", 0] as const;
+      const value = amount === undefined ? `${symbol} amount set during execution` : `${units(amount, decimals)} ${symbol}`;
+      lines.push(["Script approval", value, native ? undefined : id]);
+    }
+  }
+  if (transactions.length > 1) {
+    lines.push(["Wallet preparation", `${transactions.length - 1} internal funding transfer${transactions.length === 2 ? "" : "s"} inside your own account`],
+      ["Wallet approvals", `${transactions.length} in order\nNothing is submitted until you sign all transactions.`]);
+  }
+  lines.push(["Network fee", `${units(fee, 18)} ALPH`]);
+  return { title: payment ? "Send on Alephium" : "Run an Alephium script", lines, whole: Boolean(payment) };
+}
+
 export async function readReview(check: WebAssembly.Instance, { walletAction, signs }: { walletAction?: WalletAction; signs?: string }): Promise<Review | undefined> {
   if (signs !== undefined) return orderReview(readTradingKeyAction(check, signs));
   const { kind, data } = walletAction!;
   if (kind === "hyperliquid") return messageReview(check, data);
   if (kind === "bitcoin") return bitcoinReview(data);
+  if (kind === "alephium") return alephiumReview(data);
   if (kind === "solana") {
     const read = await readSolanaAction(check, data);
     return solanaReview([read], solanaAddress(read.facts[5]), true);

@@ -41,7 +41,7 @@ export function showLines(lines) {
     }
     summary.replaceChildren(details);
 }
-export const TITLES = { confirm: "Confirm with your wallet", addAccounts: "Add accounts", discover: "Find wallets", disconnect: "Disconnect Phantom", sign: "Confirm in your wallet", signTyped: "Confirm in your wallet", submitAlephium: "Confirm in Alephium", sendBitcoin: "Confirm in your wallet", postBitcoin: "Send the saved Bitcoin transaction", submitEvmTransaction: "Confirm in your wallet" };
+export const TITLES = { confirm: "Confirm with your wallet", addAccounts: "Add accounts", discover: "Find wallets", disconnect: "Disconnect Phantom", sign: "Confirm in your wallet", signTyped: "Confirm in your wallet", submitAlephium: "Confirm in Alephium", signBitcoin: "Confirm in your wallet", postBitcoin: "Send the saved Bitcoin transaction", submitEvmTransaction: "Confirm in your wallet" };
 export const picker = byId("picker");
 export const pickerTitle = byId("picker-title");
 export const walletGrid = byId("wallets");

@@ -19,7 +19,7 @@ test("lost acknowledgment after accepting a signed result never claims it was un
   const results = {
     sign: { ok: true, publicKey: "solana-owner", signedTransaction: "signed-bytes" },
     submitAlephium: { ok: true, address: account.address, txId: "ab".repeat(32), signature: "signature", submissionAttempted: true },
-    sendBitcoin: { ok: true, address: bitcoinAccount.address, txId: "ab".repeat(32) },
+    signBitcoin: { ok: true, address: bitcoinAccount.address, signedPsbt: "signed-psbt" },
     signTyped: { ok: true, address: "0x1111111111111111111111111111111111111111", signature: "signature", chainId: 1 },
     submitEvmTransaction: { ok: true, txHash: hash, submissionAttempted: true },
   };
@@ -214,7 +214,7 @@ test("consumed EVM results clear the saved response and retry control without im
 });
 
 test("fresh requests on every chain take priority over malformed, old and undeliverable saved results", async () => {
-  for (const kind of ["discover", "sign", "submitAlephium", "sendBitcoin", "signTyped", "submitEvmTransaction"]) {
+  for (const kind of ["discover", "sign", "submitAlephium", "signBitcoin", "signTyped", "submitEvmTransaction"]) {
     const storage = memoryStorage();
     const hash = `0x${"ab".repeat(32)}`;
     storage.setItem(`softfork.walletResult.${"b".repeat(64)}`, JSON.stringify({savedAt: Date.now(), route: ROUTE, result: {ok: true, txHash: hash, submissionAttempted: true}}));
@@ -314,7 +314,7 @@ test("retired saved EVM results without a hash do not refer to a missing transac
 });
 
 test("non-EVM result failures ask for a fresh request without claiming a saved result exists", async () => {
-  for (const kind of ["discover", "addAccounts", "sign", "sendBitcoin", "postBitcoin", "signTyped", "disconnect"]) {
+  for (const kind of ["discover", "addAccounts", "sign", "signBitcoin", "postBitcoin", "signTyped", "disconnect"]) {
     for (const [status, body] of [[403, "Forbidden"], [410, '{"walletResult":"unavailable"}'], [503, "Wallet result history is unavailable"]] as const) {
       const storage = memoryStorage(), context = walletWindow({}, "", storage);
       context.kind = kind;

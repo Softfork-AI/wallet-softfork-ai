@@ -117,7 +117,7 @@ function offerResultDelivery(result: Result) {
   };
 }
 
-// EVM and Alephium wallets send directly; a missing result does not prove the transaction was
+// The EVM wallet or the Alephium signing page sends directly. A missing result does not prove the transaction was
 // unsent, so their answer is kept here until Softfork saved it. A saved result keeps its account's
 // route, so it reaches that account whoever is signed in later. Comes back with the signed action to post
 // (a Release), a message to show, or nothing.

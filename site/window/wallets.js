@@ -1,7 +1,8 @@
 // The wallets this browser has, whichever way they announce themselves, and the one place that asks them to sign.
-import { current } from "./current.js";
+import { checkSessionExpiry, current } from "./current.js";
 /** The window chooses the wallet method and passes these arguments through directly. */
 export function requestWalletSigning(wallet, input) {
+    checkSessionExpiry();
     return wallet[input.method](...input.args);
 }
 export function bitcoinWallet() {
@@ -11,8 +12,8 @@ export function bitcoinWallet() {
 function alephiumWallet() {
     const wallet = window.alephiumProviders && window.alephiumProviders.alephium;
     return wallet && wallet.id === "alephium" && wallet.name === "Alephium"
-        && typeof wallet.enable === "function" && typeof wallet.signAndSubmitExecuteScriptTx === "function"
-        && typeof wallet.signAndSubmitTransferTx === "function" ? wallet : null;
+        && typeof wallet.enable === "function" && typeof wallet.getSelectedAccount === "function"
+        && typeof wallet.signUnsignedTx === "function" ? wallet : null;
 }
 export function waitForAlephiumWallet() {
     const wallet = alephiumWallet();
@@ -71,7 +72,7 @@ export async function discoverWallets() {
         }
         if (String(wallet.name).toLowerCase() === "metamask" && wallet.chains?.includes("bitcoin:mainnet")
             && typeof wallet.features["bitcoin:connect"]?.connect === "function"
-            && typeof wallet.features["sats-connect:"]?.provider?.request === "function") {
+            && typeof wallet.client?.invokeMethod === "function") {
             entry(String(wallet.name), wallet.icon).bitcoin = wallet;
         }
     }

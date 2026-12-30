@@ -102,9 +102,10 @@ test("a moved signing payload or a missing approval cannot reach a wallet on any
   const requests = [
     ["evm", { kind: "submitEvmTransaction", transaction: evmTransaction }, "gasLimit", "0x77777"],
     ["solana", { kind: "sign", expectedAddress: "account", message: "1", messageBase64: "AA==", send: false }, "message", "2"],
-    ["bitcoin", { kind: "sendBitcoin", expectedAddress: nativeBitcoinAddress, publicKey: "", keyType: "p2wpkh",
-      recipient: bitcoinAccount.address, amountSats: "1500" }, "amountSats", "2500"],
+    ["bitcoin", { kind: "signBitcoin", expectedAddress: nativeBitcoinAddress, publicKey: "", keyType: "p2wpkh",
+      recipient: bitcoinAccount.address, amountSats: "1500", feeSats: "141", psbt: "cHNidP8=", inputIndexes: [0] }, "psbt", "AAAA"],
     ["alephium", alephiumTransfer, "params", { ...alephiumTransfer.params, gasAmount: 50_000 }],
+    ["alephium", alephiumTransfer, "unsignedTxs", ["0000cd", ...alephiumTransfer.unsignedTxs]],
     ["hyperliquid", { kind: "signTyped", expectedAddress: evmAddress,
       typedData: { primaryType: "HyperliquidTransaction:UsdClassTransfer", message: { amount: "10" } },
       domainSeparator: "0x1", messageHash: "0x2" }, "typedData", { message: { amount: "100" } }],

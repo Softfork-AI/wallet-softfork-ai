@@ -19,8 +19,17 @@ export const current = {
     /** Set as a wallet is asked to send by itself: before that, nothing can have gone out. */
     sendAttempted: false,
 };
+// A review or a sequence of signature prompts may outlast the original request.
+export function checkSessionExpiry() {
+    const { expiresAt } = current.session;
+    if (expiresAt === undefined)
+        return;
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) {
+        throw new Error("This wallet request expired. Start again in Softfork.");
+    }
+}
 /** The requests that ask a wallet to sign, and the kind of wallet action each must carry. */
 export const SIGNING_KINDS = {
-    submitEvmTransaction: "evm", sign: "solana", sendBitcoin: "bitcoin",
+    submitEvmTransaction: "evm", sign: "solana", signBitcoin: "bitcoin",
     submitAlephium: "alephium", signTyped: "hyperliquid",
 };

@@ -78,8 +78,8 @@ async function takeWalletApproval(handle: string) {
 
 const SIGNING_FIELDS: Record<string, string[]> = {
   solana: ["expectedAddress", "message", "messageBase64", "send"],
-  bitcoin: ["expectedAddress", "publicKey", "keyType", "recipient", "amountSats"],
-  alephium: ["expectedAddress", "publicKey", "keyType", "call", "params"],
+  bitcoin: ["expectedAddress", "publicKey", "keyType", "recipient", "amountSats", "feeSats", "psbt", "inputIndexes"],
+  alephium: ["expectedAddress", "publicKey", "keyType", "call", "params", "unsignedTxs"],
   hyperliquid: ["expectedAddress", "typedData", "domainSeparator", "messageHash"],
 };
 
@@ -103,7 +103,8 @@ export async function bindWalletApproval() {
     current.session.expectedAddress = data.from;
   } else {
     const data = signingData.data as Record<string, unknown>, session = current.session as Record<string, unknown>;
-    const fields = SIGNING_FIELDS[kind];
+    const fields = kind === "hyperliquid" && (Object.hasOwn(data, "polymarketWithdrawal") || Object.hasOwn(session, "polymarketWithdrawal"))
+      ? [...SIGNING_FIELDS[kind], "polymarketWithdrawal"] : SIGNING_FIELDS[kind];
     if (Object.keys(data).length !== fields.length || fields.some((key) => !Object.hasOwn(data, key)
       || Object.hasOwn(session, key) && !sameWalletData(data[key], session[key]))) throw mismatch();
     // Phantom signs one of these and every other wallet the other.

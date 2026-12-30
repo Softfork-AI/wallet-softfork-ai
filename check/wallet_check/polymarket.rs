@@ -156,7 +156,7 @@ fn does(function: &[u8], target: Word, words: &[Word]) -> Option<(u32, [Word; 2]
         (b"a22cb465", OLDER_SHARES, [spender, ONE]) if matches!(*spender, STANDARD | MANY | MANY_ADAPTER) || COLLECTORS.contains(spender) => (OPENS, [NONE; 2]),
         (b"a22cb465", NEWER_SHARES, [NEWER | ROUTER, ONE]) => (OPENS, [NONE; 2]),
         // transfer(address,uint256)
-        (b"a9059cbb", DOLLAR, [to, amount]) => (WITHDRAWS, [*to, *amount]),
+        (b"a9059cbb", DOLLAR, [to, amount]) if to[..12] == NONE[..12] && *to != NONE && *amount != NONE => (WITHDRAWS, [*to, *amount]),
         // redeemPositions(address,bytes32,bytes32,uint256[]) for both outcomes, and redeem(bytes31,uint256,uint256) for one.
         // Each pays the account that calls it.
         (b"01b7037c", _, [DOLLAR, NONE, market, FOUR_WORDS, TWO, ONE, TWO]) if COLLECTORS.contains(&target) => (COLLECTS, [*market, NONE]),
@@ -181,7 +181,11 @@ mod proofs {
         match read {
             Some((OPENS, _)) => assert!(count == 2 && OWN.contains(&words[0]) && (target == DOLLAR && function == *b"095ea7b3"
                 || (target == OLDER_SHARES || target == NEWER_SHARES) && function == *b"a22cb465")),
-            Some((WITHDRAWS, [to, amount])) => assert!(count == 2 && target == DOLLAR && function == *b"a9059cbb" && to == words[0] && amount == words[1]),
+            Some((WITHDRAWS, [to, amount])) => {
+                assert!(count == 2 && target == DOLLAR && function == *b"a9059cbb" && to == words[0] && amount == words[1]);
+                // The wallet compares the last 20 bytes to the bridge address. No other bits may be set.
+                assert!(to[..12] == [0; 12] && to[12..] != [0; 20] && amount != NONE);
+            }
             Some((COLLECTS, [market, _])) => assert!(if function == *b"d217a3cc" { target == ROUTER && market == words[0] }
                 else { function == *b"01b7037c" && COLLECTORS.contains(&target) && words[0] == DOLLAR && market == words[2] }),
             Some(_) => unreachable!(),
