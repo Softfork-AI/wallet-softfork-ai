@@ -48,6 +48,8 @@ const RAYDIUM: Word = key("675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8");
 const SANCTUM: Word = key("5ocnV1qiCgaQR8Jb8xWnVbApfaygJ8tNoZfgPwsgx9kx");
 const KAMINO: Word = key("KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD");
 const JUPITER: Word = key("jup3YeL8QhtSx1e253b2FDvsMNC87fDrgQZivbrndc9");
+const JUPITER_SWAP: Word = key("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");
+const ROUTE_V2: [u8; 8] = [0xbb, 0x64, 0xfa, 0xcc, 0x31, 0xc4, 0xaf, 0x14];
 const JITO: Word = key("SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy");
 const MAYAN: Word = key("mayan34VedncxdK2XobtvWFDXQASUTBXhUVzt2kKgny");
 const MAYAN_NOTES: Word = key("DwMLtdtJqJQkHzNcrdTBuWHJByJfgpKBnvFvzyKdy3cU");
@@ -284,6 +286,23 @@ fn prepares(step: &Instruction) -> bool {
         || step.data.len() == 40 && step.data[..8] == KAMINO_NAME && step.data[8..] == NONE)
 }
 
+/// A single Jupiter hop. Zero extra slippage makes quoted_out_amount the actual floor.
+fn jupiter_swap(step: &Instruction, signer: &Word) -> Option<u64> {
+    let (venue, owner, pays, gets) = match step.data.get(34..)? {
+        [17, direction @ 0..=1, 16, 39, 0, 1] if step.is(&JUPITER_SWAP, 22, 40, &ROUTE_V2) && step.account(10)? == ORCA => {
+            if *direction == 1 { (6, 12, 14, 16) } else { (6, 12, 16, 14) }
+        }
+        [105, 16, 39, 0, 1] if step.is(&JUPITER_SWAP, 19, 39, &ROUTE_V2) && step.account(10)? == RAYDIUM => (7, 18, 16, 17),
+        _ => return None,
+    };
+    // No platform fee or positive slippage fee. Exactly one step with 100% of the input.
+    (step.data[24..34] == [0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+        && step.account(0)? == *signer && step.account(owner)? == *signer
+        && step.account(1)? == step.account(pays)? && step.account(2)? == step.account(gets)?
+        && step.account(5)? == TOKEN && step.account(6)? == TOKEN && step.account(11)? == TOKEN
+        && step.account(7)? == JUPITER_SWAP && step.account(9)? == JUPITER_SWAP).then_some(venue)
+}
+
 /// The venue, or who a transfer pays; the signer's account that pays, or SOL; the token that comes in or
 /// is sent; the amount, a withdrawal's in the lender's shares; the least a swap pays; the signer. `loan`
 /// says its own.
@@ -301,6 +320,7 @@ fn payment(step: &Instruction, around: Around, signer: &Word) -> Option<(u32, [W
         // The byte before the direction says the amount is what goes in.
         swap if swap.is(&ORCA, 11, 42, &ORCA_SWAP) && swap.data[40] == 1 => (SWAPS, 0, if swap.data[41] == 1 { [3, 5] } else { [5, 3] }, 8, Some(16)),
         swap if swap.is(&RAYDIUM, 8, 17, &[16]) => (SWAPS, 1, [5, 6], 1, Some(9)),
+        swap if swap.program == JUPITER_SWAP => (SWAPS, jupiter_swap(swap, signer)?, [1, 2], 8, Some(16)),
         swap if swap.program == SANCTUM && swap.data.len() == 27 && swap.data[0] == 23 => (SWAPS, 2, [3, 4], 19, Some(11)),
         // The stake pool program takes the SOL from the signer itself.
         stake if stake.is(&JITO, 10, 17, &[25]) && stake.account(3)? == *signer => (SWAPS, 5, [3, 4], 1, Some(9)),
@@ -409,7 +429,7 @@ mod proofs {
 
     /// Any instruction of this shape. Any two of its accounts can be the same one.
     fn any<const ACCOUNTS: usize, const DATA: usize>((accounts, program, data): &Shape<ACCOUNTS, DATA>) -> Instruction<'_> {
-        static PLACES: [u8; 20] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+        static PLACES: [u8; 22] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
         Instruction { keys: accounts.as_flattened(), program: *program, accounts: &PLACES[..ACCOUNTS], data }
     }
 
@@ -511,6 +531,14 @@ mod proofs {
     #[kani::unwind(35)]
     fn an_orca_swap_is_read_as_signed() {
         payment_is::<11, 42>(SWAPS, 0, &ORCA, |data| data[..8] == ORCA_SWAP && data[40] == 1, |data| if data[41] == 1 { [3, 5] } else { [5, 3] }, 8, Some(16));
+    }
+
+    #[kani::proof]
+    #[kani::unwind(35)]
+    fn a_jupiter_swap_is_read_as_signed() {
+        let exact = |data: &[u8]| data[..8] == ROUTE_V2 && data[24..30] == [0; 6];
+        payment_is::<22, 40>(SWAPS, 6, &JUPITER_SWAP, exact, |_| [1, 2], 8, Some(16));
+        payment_is::<19, 39>(SWAPS, 7, &JUPITER_SWAP, exact, |_| [1, 2], 8, Some(16));
     }
 
     #[kani::proof]

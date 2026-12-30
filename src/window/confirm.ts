@@ -2,7 +2,7 @@
 import { hex } from "../bytes.ts";
 import { current } from "./current.ts";
 import { evmAccounts } from "./evm.ts";
-import { connectButton, picker, pickerTitle, setState, showSummary, title, TITLES, walletGrid } from "./page.ts";
+import { connectButton, picker, pickerTitle, setState, showSummary, title, TITLES, walletGrid, withPhantomReminder } from "./page.ts";
 import { postResult } from "./results.ts";
 import { discoverWallets, type Extension, requestWalletSigning, settleOrNull, type WalletItem, walletId } from "./wallets.ts";
 
@@ -57,9 +57,9 @@ export async function confirmWithSignature() {
     // A rescan may have shared only new addresses. Confirmation still needs an eligible signer.
     const address = readyAddress || (!readyAccount && evm ? findEvm(await evmAccounts(evm, walletId(item) === "metamask")) : null);
     if (address) {
-      const signature = await requestWalletSigning(evm, {
+      const signature = await withPhantomReminder(walletId(item), requestWalletSigning(evm, {
         chain: "evm", method: "request", args: [{ method: "personal_sign", params: [`0x${hex(message)}`, address] }],
-      });
+      }));
       if (typeof signature !== "string") throw new Error(`${item.name} returned an unsupported signature.`);
       await postResult({ ok: true, address: address.toLowerCase(), signature, walletId: walletId(item) });
       finishConfirmation();
@@ -67,9 +67,9 @@ export async function confirmWithSignature() {
     }
     const account = readyAccount || (solana && findSolana((await solana.features["standard:connect"].connect()).accounts));
     if (account) {
-      const [signed] = await requestWalletSigning(solana.features["solana:signMessage"], {
+      const [signed] = await withPhantomReminder(walletId(item), requestWalletSigning(solana.features["solana:signMessage"], {
         chain: "solana", method: "signMessage", args: [{ account, message }],
-      });
+      }));
       await postResult({ ok: true, publicKey: account.address, signature: hex(signed.signature), walletId: walletId(item) });
       finishConfirmation();
       return;

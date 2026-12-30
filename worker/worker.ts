@@ -24,6 +24,7 @@ type Env = {
 export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
+    if (url.origin !== WALLET && url.origin !== WALLET.replace("https:", "http:")) return new Response("Not found", { status: 404 });
     // A plain-http page can be swapped on the way. The origin's certificate challenge stays on http.
     if (url.protocol === "http:" && !url.pathname.startsWith("/.well-known/")) {
       url.protocol = "https:";

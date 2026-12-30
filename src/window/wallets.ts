@@ -42,6 +42,7 @@ declare global {
     XverseProviders?: { BitcoinProvider?: Extension };
     alephiumProviders?: { alephium?: Extension };
     phantom?: { solana?: Extension };
+    solflare?: Extension;
   }
 }
 

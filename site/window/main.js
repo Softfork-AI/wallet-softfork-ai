@@ -242,7 +242,7 @@ async function claim(token) {
 }
 async function openSession(token) {
     const response = await fetch(`${BASE}/session`, {
-        cache: "no-store",
+        cache: "no-store", redirect: "error",
         headers: { "X-Softfork-Request": token, "X-Softfork-Route": current.route },
     }).catch(() => {
         throw new Error("Softfork is not running, so this request cannot continue. Start it and prepare the action again.");

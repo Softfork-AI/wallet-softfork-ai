@@ -64,6 +64,24 @@ export function setState(state, text) {
     if (state === "done")
         finishing = setTimeout(current.reviewFrame ? showReview : () => window.close(), 1500);
 }
+// Phantom can queue a signing request without opening a window, especially while locked.
+export async function withPhantomReminder(walletId, signing) {
+    if (walletId !== "phantom")
+        return signing;
+    const stalled = setTimeout(() => {
+        if (card.dataset.state !== "waiting")
+            return;
+        walletNote.textContent = "Phantom didn’t open? Click its icon in your browser toolbar to review the request.";
+        walletNote.hidden = false;
+    }, 3000);
+    try {
+        return await signing;
+    }
+    finally {
+        clearTimeout(stalled);
+        walletNote.hidden = true;
+    }
+}
 // Wallets suppress a connect prompt a page fires on load; a click must carry it. The
 // button appears only when the wallet does not already trust this page.
 export function connectOnClick(walletName, connect) {

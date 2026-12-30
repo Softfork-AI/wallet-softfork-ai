@@ -187,7 +187,7 @@ function callReview(call: CheckedCall, chainId: Chain, from: string): Review {
 export const solanaAddress = (word: string) => base58(fromHex(word));
 
 // As wallet_check/solana.rs numbers them.
-const SOLANA_VENUES = ["Orca", "Raydium", "Sanctum", "Kamino Lend", "Jupiter Lend", "Jito"];
+const SOLANA_VENUES = ["Orca", "Raydium", "Sanctum", "Kamino Lend", "Jupiter Lend", "Jito", "Jupiter Swap via Orca", "Jupiter Swap via Raydium"];
 
 const SOLANA_TOKENS = Object.keys(TOKENS.solana).map((address) => hex(fromBase58(address)));
 const UNREAD = "This page could not read this transaction. Nothing was sent.";

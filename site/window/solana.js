@@ -1,9 +1,9 @@
 // Solana transactions, signed by Phantom, another browser wallet, a Ledger or a wallet app.
-import { base58, fromBase64, toBase64 } from "../bytes.js";
+import { base58, fromBase58, fromBase64, toBase64 } from "../bytes.js";
 import { signedTransaction, SOLANA_APP, transactionMessage } from "../ledger.js";
 import { current } from "./current.js";
 import { ledgerAccount } from "./ledger.js";
-import { card, connectOnClick, setState, walletNote } from "./page.js";
+import { connectOnClick, setState, withPhantomReminder } from "./page.js";
 import { postResult } from "./results.js";
 import { postRelease } from "./venues.js";
 import { isWalletConnect, WALLETCONNECT_CHAINS, walletConnectAccount, walletConnectFor, walletConnectModule, walletConnectName, walletConnectSign } from "./walletconnect.js";
@@ -61,8 +61,51 @@ async function signWithWalletConnect() {
     });
     return { publicKey: current.session.expectedAddress, signedTransaction: walletConnectSigned(fromBase64(current.session.messageBase64), reply), walletId: connection.walletId };
 }
-// Signing goes to the wallet that holds the account. Phantom keeps its proven direct path;
-// any other Solana wallet signs through the Wallet Standard with the raw bytes.
+// Solflare can fill in a price above the reviewed cap. Offer 10,000 micro-lamports per
+// unit (at most 14,000 lamports). Rust still checks the fee and every signed instruction.
+function solflareTransaction(unsigned) {
+    const message = transactionMessage(unsigned);
+    // Reviewed legacy messages have one signer and single-byte key and instruction counts.
+    const keys = message[3], keysEnd = 4 + 32 * keys;
+    const countAt = keysEnd + 32; // skip the blockhash
+    if (message[0] !== 1 || message[1] !== 0 || !message[countAt])
+        return unsigned;
+    const program = fromBase58("ComputeBudget111111111111111111111111111111");
+    const price = new Uint8Array(12);
+    price.set([keys, 0, 9, 3]); // program index, no accounts, data length, SetComputeUnitPrice
+    new DataView(price.buffer).setBigUint64(4, 10000n, true);
+    if (unsigned.length + program.length + price.length > 1232)
+        return unsigned;
+    for (let at = 4; at < keysEnd; at += 32) {
+        if (program.every((byte, i) => byte === message[at + i]))
+            return unsigned;
+    }
+    // Append a read-only key so all original account indices and privileges stay the same.
+    return Uint8Array.from([
+        ...unsigned.subarray(0, 65), message[0], message[1], message[2] + 1, keys + 1,
+        ...message.subarray(4, keysEnd), ...program, ...message.subarray(keysEnd, countAt),
+        message[countAt] + 1, ...price, ...message.subarray(countAt + 1),
+    ]);
+}
+// Solflare's Wallet Standard method returns a whole transaction and can replace the price.
+// Its signTransaction request signs the fixed transaction message and returns only a signature.
+async function signWithSolflare(unsigned, address) {
+    const provider = window.solflare;
+    if (!provider?.isSolflare || typeof provider.request !== "function" || publicKeyText(provider.publicKey) !== address) {
+        throw new Error("Select the reviewed account in the Solflare extension and try again.");
+    }
+    const transaction = solflareTransaction(unsigned);
+    const reply = await requestWalletSigning(provider, {
+        chain: "solana", method: "request", args: [{ method: "signTransaction", params: { message: base58(transactionMessage(transaction)) } }],
+    });
+    if (reply?.publicKey !== address)
+        throw new Error("Solflare returned a different account. Nothing was sent.");
+    if (typeof reply.signature !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(reply.signature)) {
+        throw new Error("Solflare did not return a transaction signature. Nothing was sent.");
+    }
+    return { publicKey: address, signedTransaction: toBase64(signedTransaction(transaction, fromBase58(reply.signature))), walletId: "solflare" };
+}
+// Connect through the Wallet Standard and check the requested account before signing.
 async function signWithStandard(walletIdWanted) {
     const wallets = await discoverWallets();
     const item = wallets.find((candidate) => candidate.solana && walletId(candidate) === walletIdWanted);
@@ -88,6 +131,8 @@ async function signWithStandard(walletIdWanted) {
         }
         return { publicKey: account.address, signature: base58(sent.signature), walletId: walletId(item), submissionAttempted: true, sentBy: item.name };
     }
+    if (walletIdWanted === "solflare")
+        return signWithSolflare(bytes, account.address);
     const [signed] = await requestWalletSigning(item.solana.features["solana:signTransaction"], {
         chain: "solana", method: "signTransaction", args: [{ transaction: bytes, account, chain: "solana:mainnet" }],
     });
@@ -142,19 +187,9 @@ export async function signWithPhantom() {
             await postRelease(await postResult({ ok: true, ...await signWithStandard("phantom") }));
             return;
         }
-        // Phantom queues requests per site and shows one at a time; a stale tab or a dismissed
-        // dialog can hold the queue, and only the toolbar icon reveals it. While it is locked, some
-        // browsers show no window of it either.
-        const stalled = setTimeout(() => {
-            if (card.dataset.state !== "waiting")
-                return;
-            walletNote.textContent = "Phantom did not open? Click its icon in the browser toolbar and unlock it: the request is waiting there. If it is not, an older Softfork tab may still hold one. Close that tab, then start again.";
-            walletNote.hidden = false;
-        }, 3000);
-        const signed = await requestWalletSigning(provider, {
+        const signed = await withPhantomReminder("phantom", requestWalletSigning(provider, {
             chain: "solana", method: "request", args: [{ method: "signTransaction", params: { message: current.session.message } }],
-        });
-        clearTimeout(stalled);
+        }));
         if (!signed || typeof signed.serialize !== "function") {
             throw new Error("Phantom returned an unsupported signed transaction.");
         }

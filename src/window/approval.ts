@@ -30,6 +30,8 @@ const DESKTOP = "softfork.desktop";
 
 async function desktopApproval({ terms, x, y, signature }: LinkedApproval) {
   const { at, ...approval } = JSON.parse(terms);
+  // Never ask the person to pair over a link that is no longer fresh.
+  if (!Number.isSafeInteger(at) || Math.abs(Date.now() - at) > 120_000) return null;
   // The last approval taken from this Desktop, or null while its key is not known here.
   const last = (): number | null => {
     const known = JSON.parse(localStorage.getItem(DESKTOP)!);

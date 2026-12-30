@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInContext } from "node:vm";
-import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
+import { ComputeBudgetProgram, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import bs58 from "bs58";
 import { base58 } from "../src/bytes.ts";
 import { signedTransaction, transactionMessage } from "../src/ledger.ts";
@@ -28,6 +29,22 @@ test("a Phantom account other than the one selected in Phantom signs through the
 const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
 const PUBLICNODE_RPC = "https://solana-rpc.publicnode.com";
 
+test("Solflare gets one bounded price without changing the reviewed swap", () => {
+  const context = walletWindow({});
+  context.transactionMessage = transactionMessage;
+  const price = runInContext("solflareTransaction", context);
+  const swaps = JSON.parse(readFileSync(new URL("./fixtures/swap_shapes.json", import.meta.url), "utf8"));
+  for (const swap of swaps) {
+    const bytes = bs58.decode(swap.transaction);
+    const before = Transaction.from(bytes), priced = price(bytes), after = Transaction.from(priced);
+    assert.deepEqual(after.instructions, [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }), ...before.instructions]);
+    assert.deepEqual(after.feePayer, before.feePayer);
+    assert.equal(after.recentBlockhash, before.recentBlockhash);
+    assert.equal(bs58.encode(bytes), swap.transaction);
+    assert.equal(price(priced), priced);
+  }
+});
+
 /** What Rust releases: its own copy of the checked transaction, which the window posts as is. */
 const SOLANA_RELEASED = Buffer.from("the signed transaction Rust checked and saved").toString("base64");
 
@@ -50,6 +67,10 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
   const transaction = new Transaction({ feePayer: wcKeypair.publicKey, recentBlockhash: bs58.encode(new Uint8Array(32).fill(99)) })
     .add(SystemProgram.transfer({ fromPubkey: wcKeypair.publicKey, toPubkey: new PublicKey(new Uint8Array(32).fill(2)), lamports: 1000 }));
   const unsigned = transaction.serialize({ requireAllSignatures: false });
+  // Solflare gets an explicit price instead of estimating one after review.
+  if (path === "wallet standard" && !(sending.asked && sending.offered)) {
+    transaction.instructions.unshift(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }));
+  }
   transaction.sign(wcKeypair);
   const signed = Buffer.from(transaction.serialize()).toString("base64");
   const signature = Uint8Array.from(transaction.signature!);
@@ -62,6 +83,7 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
   const signTransaction = async ({ account, chain, transaction: bytes }: { account: { address: string }; chain: string; transaction: Uint8Array }) => {
     assert.equal(account.address, wcSolana);
     assert.equal(chain, "solana:mainnet");
+    assert.notEqual(walletId, "solflare", "Solflare must not get a transaction it can reprice");
     assert.deepEqual(Buffer.from(bytes), unsigned);
     return [{ signedTransaction: transaction.serialize() }];
   };
@@ -77,6 +99,14 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
     ...(sending.offered ? { "solana:signAndSendTransaction": { signAndSendTransaction } } : {}),
   } } });
   context.wallets = [standard(path === "wallet standard" ? "Solflare" : "Phantom")];
+  context.window.solflare = { isSolflare: true, publicKey: wcKeypair.publicKey,
+    request: async (call: unknown) => {
+      assert.equal(walletId, "solflare");
+      assert.deepEqual(JSON.parse(JSON.stringify(call)), {
+        method: "signTransaction", params: { message: bs58.encode(transaction.serializeMessage()) },
+      });
+      return { publicKey: wcSolana, signature: bs58.encode(signature) };
+    } };
   const selected = path === "phantom" ? wcSolana : new PublicKey(new Uint8Array(32).fill(3)).toBase58();
   context.window.phantom = { solana: { isPhantom: true, isConnected: true, publicKey: selected, request: async ({ method, params }: { method: string; params: { message: string } }) => {
     assert.equal(method, "signTransaction", "Phantom only signs");
@@ -117,6 +147,19 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
   return { context, posts, signed, sent, unsigned: Buffer.from(unsigned).toString("base64"), walletId, wcCalls: walletConnect?.calls,
     run: () => runInContext("run()", context) as Promise<void>, runAndReport: () => runInContext("runAndReport()", context) as Promise<void> };
 }
+
+test("Solflare cannot change the signer or return a replacement transaction", async () => {
+  for (const reply of [
+    { publicKey: "another account", signature: bs58.encode(SENT) },
+    { publicKey: wcSolana, transaction: "replacement" },
+    { publicKey: wcSolana, signature: "bad" },
+  ]) {
+    const { context, posts, run } = await solanaReleasingWindow("wallet standard", "release");
+    context.window.solflare.request = async () => reply;
+    await assert.rejects(run(), /Solflare/);
+    assert.deepEqual(posts, []);
+  }
+});
 
 test("every Solana wallet path posts exactly the transaction Rust released to Solana's RPC, only after Rust answered", async () => {
   for (const path of ["phantom", "phantom other account", "wallet standard", "ledger", "walletconnect"] as const) {

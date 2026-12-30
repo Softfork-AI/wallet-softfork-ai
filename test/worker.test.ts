@@ -19,6 +19,12 @@ test("a plain-http visit to the wallet pages is sent to https, except the certif
   assert.equal(forward.mock.callCount(), 1);
 });
 
+test("the Worker answers only for the wallet's own host", async () => {
+  for (const url of [walletOrigin + ".example", walletOrigin + ":444", "https://app.softfork.ai"]) {
+    assert.equal((await walletWorker.fetch(new Request(url), {})).status, 404);
+  }
+});
+
 test("nothing the wallet host passes on to a server carries its cookies", async (t) => {
   const forward = t.mock.method(globalThis, "fetch", async (_: Request) => new Response("token", { headers: { "Content-Type": "text/plain" } }));
   for (const path of ["/.well-known/acme-challenge/token", "/api/wallet/session"]) {
@@ -58,5 +64,8 @@ test("a page's file is served with a policy under every name it has, and Desktop
   assert.deepEqual(asked, ["/index.html", "/index.html", "/index"]);
   assert.match(page.headers.get("Content-Security-Policy")!, /frame-ancestors 'none'/);
   assert.equal(desktop.headers.get("Content-Security-Policy"), page.headers.get("Content-Security-Policy"));
+  for (const response of [page, desktop, await get("/wallet-approval"), await get("/trading-key")]) {
+    assert.equal(response.headers.get("Cross-Origin-Opener-Policy"), "same-origin");
+  }
   assert.equal(file.headers.get("Content-Security-Policy"), "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 });

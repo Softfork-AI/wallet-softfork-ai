@@ -179,7 +179,7 @@ function callReview(call, chainId, from) {
 /** The Solana address a word holds. */
 export const solanaAddress = (word) => base58(fromHex(word));
 // As wallet_check/solana.rs numbers them.
-const SOLANA_VENUES = ["Orca", "Raydium", "Sanctum", "Kamino Lend", "Jupiter Lend", "Jito"];
+const SOLANA_VENUES = ["Orca", "Raydium", "Sanctum", "Kamino Lend", "Jupiter Lend", "Jito", "Jupiter Swap via Orca", "Jupiter Swap via Raydium"];
 const SOLANA_TOKENS = Object.keys(TOKENS.solana).map((address) => hex(fromBase58(address)));
 const UNREAD = "This page could not read this transaction. Nothing was sent.";
 /** What the check reads in a Solana transaction. Phantom signs one copy of it and other wallets the other. */

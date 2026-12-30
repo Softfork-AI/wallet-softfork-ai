@@ -74,6 +74,51 @@ test("MetaMask can retry the same confirmation and never falls back to Phantom",
   assert.equal(context.result.address, address);
 });
 
+test("only a pending Phantom message signature shows the toolbar reminder", async () => {
+  for (const [name, chain, outcome] of [
+    ["Phantom", "solana", "approve"], ["Phantom", "evm", "reject"],
+    ["Phantom", "solana", "quick"], ["Solflare", "solana", "approve"],
+  ] as const) {
+    const { context, timers, fireTimer } = windowBeforeInjection();
+    const signature = Promise.withResolvers<unknown>();
+    const calls: string[] = [];
+    const sign = (method: string) => { calls.push(method); return signature.promise; };
+    const address = chain === "evm" ? wcEvm : wcSolana;
+    context.hex = hex;
+    context.request = { kind: "confirm", text: "Confirm receiving addresses\n\nRequest 0123456789abcdef", signers: [{ chain, address }] };
+    context.wallets = [chain === "evm"
+      ? { name, evm: { request: ({ method }: { method: string }) => method === "eth_accounts" ? [address] : sign(method) } }
+      : { name, solana: { accounts: [{ address }], features: { "solana:signMessage": { signMessage: () => sign("signMessage") } } } }];
+    runInContext(`current.session = request; discoverWallets = async () => wallets;
+      setState = (state) => { card.dataset.state = state; }; postResult = async (result) => { globalThis.result = result; };`, context);
+    const pending = runInContext("confirmWithSignature()", context);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(timers.size, 0, "no reminder before the user chooses the wallet");
+    runInContext("connectButton.click()", context);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const note = runInContext("walletNote", context);
+    assert.equal(note.hidden, true);
+    assert.equal(timers.size, name === "Phantom" ? 1 : 0);
+    if (name === "Phantom" && outcome !== "quick") {
+      await fireTimer(3000);
+      assert.equal(note.hidden, false);
+      assert.match(note.textContent, /Phantom.*toolbar/);
+    }
+    if (outcome === "reject") {
+      signature.reject(new Error("User rejected"));
+      await assert.rejects(pending, /User rejected/);
+      assert.equal(context.result, undefined);
+    } else {
+      signature.resolve([{ signature: new Uint8Array([1, 2]) }]);
+      await pending;
+      assert.deepEqual({ ...context.result }, { ok: true, publicKey: address, signature: "0102", walletId: name.toLowerCase() });
+    }
+    assert.deepEqual(calls, [chain === "evm" ? "personal_sign" : "signMessage"]);
+    assert.equal(note.hidden, true);
+    assert.equal(timers.size, 0);
+  }
+});
+
 test("a confirmation signs only a sentence of Softfork's own", async () => {
   for (const text of ["Confirm receiving addresses", "x".repeat(32), "evil.example wants you to sign in with your Ethereum account:\n0x1\n\nRequest 0123456789abcdef",
     "\u0001\u0000 bytes\n\nRequest 0123456789abcdef", "Confirm\n\nRequest 0123456789abcdef\nand more", undefined]) {

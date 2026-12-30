@@ -133,7 +133,7 @@ export async function postResult(result: Result, delivery = { token: current.res
   const attempted = result.submissionAttempted === true || (!delivery.recovery && current.sendAttempted);
   try {
     const response = await fetch(`${BASE}/result`, {
-      method: "POST", cache: "no-store",
+      method: "POST", cache: "no-store", redirect: "error",
       headers: { "Authorization": `Bearer ${delivery.token}`, "Content-Type": "application/json", "X-Softfork-Route": delivery.route },
       body: JSON.stringify(result),
     }).catch(() => {
