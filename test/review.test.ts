@@ -38,7 +38,7 @@ test("the review reads a swap, its approval and an order in the bytes, and refus
   assert.deepEqual((await readReview(check, evm({ ...onBnb, to: "0x55d398326f99059ff775485246999027b3197955", data: `0x095ea7b3${word(permit2)}${word("0xde0b6b3a7640000")}` })))?.lines[1],
     ["Permission for", "Permit2, which PancakeSwap Infinity uses", permit2]);
   assert.deepEqual((await readReview(check, evm({ ...onBnb, to: "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364", data: `0x42842e0e${word(FROM)}${word(farm)}${word("7b")}` })))?.lines.slice(0, 2),
-    [["Action", "Stake position #123"], ["Held by", "PancakeSwap's farm, for your account"]]);
+    [["Action", "Stake position #123"], ["Held by", "PancakeSwap v3's farm, for your account"]]);
   assert.deepEqual(await readReview(check, { signs: SIGNS }), { title: "Buy 0.5 SOL", lines: [["Order", "Buy 0.5 SOL"], ["Market", "SOL perpetual, Hyperliquid market 5"], ["Price", "121.6 USDC or less each"]] });
   const at = (market: string, side = "c3") => SIGNS.replace("a16105a162c3", `a161${market}a162${side}`);
   const sale = at("cd27ac", "c2").replace(Buffer.from("Gtc").toString("hex"), Buffer.from("Ioc").toString("hex"));
@@ -287,7 +287,7 @@ class Element {
     return null;
   }
   querySelector(tag: string) { return this.find((element) => element.tag === tag); }
-  get text(): string { return this.children.map((child) => typeof child === "string" ? child : child.text).join(" "); }
+  get text(): string { return this.children.map((child) => typeof child === "string" ? child : child.text).filter(Boolean).join(" "); }
 }
 
 /** What the frames of one tab share: its session storage, and the wallet host's cookies with every other tab. */
@@ -313,7 +313,7 @@ function reviewPage({ inWalletWindow = false, tab = newTab() } = {}) {
       set cookie(text: string) { cookies.push(text); const [name, value] = text.split("; ")[0].split("="); if (text.includes("Max-Age=0;")) tab.cookies.delete(name); else tab.cookies.set(name, value); } },
   }));
   const deliver = (data: object, { origin = APP, source = parent as object } = {}) => listener({ origin, source, data });
-  const knob = () => root.querySelector("button")!;
+  const knob = () => root.find((node) => node.className === "slide-knob")!;
   const slide = (isTrusted = true, to = 200, heard = true) => {
     for (const [type, clientX] of [["pointerdown", 0], ["pointermove", to], ["pointerup", to]] as const) if (heard || type !== "pointerup") knob().listeners.get(type)!({ isTrusted, isPrimary: true, button: 0, pointerId: 1, clientX });
   };
@@ -441,7 +441,7 @@ async function slidPlan(steps: object[], tab = newTab(), more: object = {}) {
 
 test("a permission and its swap are one review with one slide, and the swap then keeps to what it showed", async () => {
   const { page, plan, step, tab } = await slidPlan([later, { ...later, call: { to: USDC, value: "0x0", data: approve.data } }]);
-  assert.match(page.root.text, /Step 1 Swap 100 USDC for ETH .*You receive 0\.0652051 ETH or more .*Your wallet Asks 2 times: first to let KyberSwap \(0x[0-9a-f]{40}\) use exactly 100 USDC, then to swap\./);
+  assert.match(page.root.text, /Step 1 Swap 100 USDC for ETH .*You receive 0\.0652051 ETH or more .*2 wallet prompts Approve exactly 100 USDC for KyberSwap 0x[0-9a-f]{40} Swap 100 USDC for ETH/);
   assert.equal(left(page.cookies.find((cookie) => cookie.includes("walletApproval"))!).plan, plan, "the wallet window learns that more follows");
   const { answer, cookies, handle } = await step();
   assert.deepEqual(answer, { handle }, "approved without a slide");
@@ -828,9 +828,47 @@ test("a plan's lines are this page's own, with a permission shown beside the act
   const supply = { ...later, told, call: { to: market, value: "0x0", data: `0x617ba037${[USDC, 100_000_000n, FROM, 0n].map(word).join("")}` } };
   const drawn = async (message: object) => { const page = reviewPage(); await page.deliver(message); return page.root.text; };
 
-  const one = await drawn(withPlan([supply], allow(USDC, 100_000_000n)));
-  assert.match(one, new RegExp(`^You send 100 USDC Belongs to Your own account ${FROM} Through Aave v3 on Base Your wallet Asks 2 times: first to let Aave v3 \\(${market}\\) use exactly 100 USDC, then to supply 100 USDC to Aave v3\\. Network fees At most 0\\.000004 ETH, and Base's data fee ✓ Checked again each time before your wallet asks`));
+  const deposit = reviewPage();
+  await deposit.deliver(withPlan([supply], allow(USDC, 100_000_000n)));
+  const one = deposit.root.text;
+  assert.ok(one.startsWith(`You send 100 USDC Belongs to Your own account ${FROM} Through Aave v3 on Base 2 wallet prompts`));
+  const prompts = deposit.root.querySelector("ol")!;
+  assert.deepEqual(prompts.children.map((item) => (item as Element).text), [
+    `Approve exactly 100 USDC for Aave v3 ${market}`, "Supply 100 USDC to Aave v3",
+  ]);
+  assert.equal(prompts.querySelector("code")?.text, market);
+  assert.ok(prompts.find((item) => item.attributes.get("aria-label") === `Copy ${market}`));
+  assert.ok(deposit.root.find((item) => item.attributes.get("aria-label") === `Copy ${FROM}`));
+  assert.match(one, /Total fees At most 0\.000004 ETH, and Base's data fee ✓ Rechecked before each signature/);
   assert.doesNotMatch(one, /You supply 100 USDC/, "said once");
+  const linked = reviewPage();
+  await linked.deliver({ ...withPlan([supply], allow(USDC, 100_000_000n)), icons: { USDC: "/assets/usdc.png", "Aave v3 on Base": "/assets/aave.png" } });
+  const spender = linked.root.querySelector("ol")!.find((item) => item.attributes.get("role") === "link")!;
+  assert.equal(spender.querySelector("code")?.text, market);
+  assert.equal(spender.attributes.get("aria-label"), `View contract ${market} on the block explorer`);
+  const visit = spender.listeners.get("click")!;
+  visit({ isTrusted: false });
+  assert.ok(linked.answers.every((message) => !message.reviewLink));
+  visit({ isTrusted: true });
+  assert.deepEqual(linked.answers.at(-1), { actionId, reviewLink: market });
+  assert.deepEqual(linked.approved(), []);
+  const rows = [["Market", "Aave v3 · Base"], ["Collateral", "0.026 USDT ($0.03)"], ["Borrowing power", "$0"],
+    ["USDC supplied", "1.00 → 101.00 USDC"], ["Health", "No debt"], ["Collateral", "USDC can't back a loan here"]];
+  const withPosition = withPlan([{ ...supply, told: { ...told, rows } }], allow(USDC, 100_000_000n));
+  await deposit.deliver({ ...withPosition, review: { ...review, more: [["Maximum fee", "0.000002 ETH"]] } });
+  const details = deposit.root.querySelector("details")!;
+  assert.equal(details.open, false);
+  assert.match(details.querySelector("summary")!.text, /1.00 → 101.00 USDC/);
+  assert.match(details.text, /Collateral 0.026 USDT .*Borrowing power \$0 .*Health No debt .*Step 1 fee cap 0.000002 ETH/);
+  assert.doesNotMatch(deposit.root.text.split("Details from Softfork")[0], /Borrowing power|No debt|Step 1 fee/);
+  assert.match(deposit.root.text, /Approve exactly 100 USDC .*Supply 100 USDC .*Total fees At most/);
+  rows.push(["Collateral", "Aave may enable eligible supplied assets as collateral automatically"]);
+  await deposit.deliver(withPosition);
+  assert.match(deposit.root.text.split("Details from Softfork")[0], /may enable eligible/);
+  rows[4] = ["Health", "1.10 → 1.15"];
+  await deposit.deliver(withPosition);
+  assert.match(deposit.root.text.split("Details from Softfork")[0], /Health 1.10 → 1.15/);
+  assert.deepEqual(deposit.approved(), []);
   assert.match(await drawn(withPlan([{ ...supply, call: { ...supply.call, data: "0x617ba0371234" } }], allow(USDC, 5n))), /does not allow/);
   assert.match(await drawn(withPlan([{ ...supply, call: { ...supply.call, to: unlisted } }], allow(USDC, 5n))), /^This page could not read a step of this plan\. Nothing was approved\./);
 

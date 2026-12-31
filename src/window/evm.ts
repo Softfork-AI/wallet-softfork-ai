@@ -1,7 +1,7 @@
 // Ethereum, Base and BNB Chain transactions, which the wallet itself sends.
 import { current, type Session } from "./current.ts";
 import { EVM_WALLET_ALLOWANCE_SHORT, evmWalletRefusal } from "./errors.ts";
-import { setState, showSummary, title, TITLES, walletNote } from "./page.ts";
+import { footer, setState, showSummary, title, TITLES, walletNote } from "./page.ts";
 import { postResult } from "./results.ts";
 import { requirePolymarketOpen } from "./venues.ts";
 import { isWalletConnect, WALLETCONNECT_CHAINS, walletConnectFor, walletConnectName, walletConnectSign } from "./walletconnect.ts";
@@ -40,7 +40,7 @@ export async function orderWallet() {
 }
 
 // Networks a wallet may not know until it is asked to add them.
-const ADDED_NETWORKS: Record<string, object> = {
+const ADDED_NETWORKS: Record<string, { chainName: string; [key: string]: unknown }> = {
   "0x89": { chainName: "Polygon", nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
     rpcUrls: ["https://polygon-bor-rpc.publicnode.com"], blockExplorerUrls: ["https://polygonscan.com"] },
   "0x2105": { chainName: "Base", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
@@ -48,6 +48,14 @@ const ADDED_NETWORKS: Record<string, object> = {
   "0x38": { chainName: "BNB Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
     rpcUrls: ["https://bsc-rpc.publicnode.com"], blockExplorerUrls: ["https://bscscan.com"] },
 };
+
+export function evmConfirmation({ chainId, data }: EvmTransaction) {
+  const network = chainId === 1 ? "Ethereum" : ADDED_NETWORKS[`0x${chainId.toString(16)}`].chainName;
+  const step = /^0x095ea7b3/i.test(data)
+    ? data.endsWith("0".repeat(64)) ? "your allowance reset" : "your token approval"
+    : "your transaction";
+  return `Waiting for ${network} to confirm ${step}.`;
+}
 
 export async function switchNetwork(evm: Extension, chainId: string) {
   try {
@@ -178,16 +186,22 @@ async function sendEvmTransaction(walletName: string, signingWalletId: string, a
   const transaction = current.session.transaction;
   // A title read in the transaction itself (checkWalletCall) says it already.
   showSummary(title.textContent === TITLES[current.session.kind] ? current.session.summary : "");
-  walletNote.textContent = "Review the destination, amount, network fee and token allowance in your wallet. Confirming submits this transaction to the selected network.";
-  walletNote.hidden = false;
-  setState("waiting", `Review the transaction in ${walletName}…`);
   try {
     localStorage.setItem("softfork.walletResultCheck", "1");
     localStorage.removeItem("softfork.walletResultCheck");
   } catch (_) { throw new Error("This browser cannot save wallet results. Enable local site storage before submitting this transaction."); }
-  current.sendAttempted = true;
-  const txHash = await send([approvedInput ?? evmSigningTransaction(transaction, address)]);
+  walletNote.textContent = "Review the destination, amount, network fee and token allowance in your wallet. Confirming submits this transaction to the selected network.";
+  setState("waiting", `Review the transaction in ${walletName}…`);
+  footer.hidden = walletNote.hidden = false;
+  let txHash: unknown;
+  try {
+    current.sendAttempted = true;
+    txHash = await send([approvedInput ?? evmSigningTransaction(transaction, address)]);
+  } finally {
+    footer.hidden = walletNote.hidden = true;
+  }
   if (typeof txHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) throw new Error("The wallet did not return a valid transaction hash. Check wallet activity before retrying.");
+  setState("waiting", "Sending the transaction hash to Softfork…");
   const message = await postResult({ ok: true, address: address.toLowerCase(), chainId: transaction.chainId, txHash: txHash.toLowerCase(), submissionAttempted: true, walletId: signingWalletId });
   setState("done", message || "Submitted. Return to Softfork; it checks the transaction on chain.");
 }

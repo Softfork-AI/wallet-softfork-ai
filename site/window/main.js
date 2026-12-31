@@ -10,7 +10,7 @@ import { postBitcoin, signBitcoin } from "./bitcoin.js";
 import { confirmWithSignature } from "./confirm.js";
 import { checkSessionExpiry, current, SIGNING_KINDS } from "./current.js";
 import { errorMessage, rejectedInWallet } from "./errors.js";
-import { submitEvmTransaction } from "./evm.js";
+import { evmConfirmation, submitEvmTransaction } from "./evm.js";
 import { APP_ORIGIN, beforeClosing, byId, card, footer, setState, showBackToSoftfork, showReview, showSummary, title, TITLES, walletNote } from "./page.js";
 import { BASE, postResult, renderSavedResults } from "./results.js";
 import { signWithOtherWallet, signWithPhantom, usesPhantom } from "./solana.js";
@@ -20,10 +20,11 @@ import { closeWalletConnect } from "./walletconnect.js";
 let busy = false, waiting;
 // The next request of the plan and its approval come from the app's hidden frame, in a cookie of this
 // host (wallet-approval.ts): the browser would not let the app open another window without a click.
-function waitForNextStep(text = "Waiting for the network, then your wallet asks again.") {
+function waitForNextStep(text) {
     const name = PLAN_NEXT + current.plan, until = Date.now() + 30 * 60_000;
     current.plan = undefined;
     walletNote.hidden = true;
+    footer.hidden = true;
     setState("waiting", text);
     showBackToSoftfork();
     const look = () => {
@@ -256,7 +257,7 @@ async function openSession(token) {
     if (!TITLES[current.session.kind])
         throw new Error("Softfork sent an unsupported wallet request.");
     title.textContent = TITLES[current.session.kind];
-    footer.hidden = !["sign", "signTyped", "submitAlephium", "signBitcoin", "submitEvmTransaction"].includes(current.session.kind);
+    footer.hidden = !["sign", "signTyped", "submitAlephium", "signBitcoin"].includes(current.session.kind);
     showSummary(current.session.kind === "sign" && typeof current.session.summary === "string" ? current.session.summary : "");
     setState("waiting", current.session.kind === "disconnect" ? "Disconnecting Phantom…" : current.session.kind === "addAccounts" || current.session.kind === "discover" ? "Looking for wallets…"
         : current.session.kind === "postBitcoin" ? "Sending the saved transaction…" : "Opening your wallet…");
@@ -272,7 +273,12 @@ function showLoadError(error) {
 beforeClosing(() => {
     if (!current.plan)
         return false;
-    waitForNextStep();
+    const { kind, transaction } = current.session;
+    const pending = kind === "submitEvmTransaction" ? evmConfirmation(transaction)
+        : kind === "sign" ? "Waiting for Solana to confirm your transaction."
+            : kind === "signBitcoin" ? "Waiting for Bitcoin to confirm your transfer."
+                : "Waiting for Softfork to verify this step.";
+    waitForNextStep(`${pending} Keep this tab open for the next step.`);
     return true;
 });
 void load().catch(showLoadError);

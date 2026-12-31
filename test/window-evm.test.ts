@@ -240,6 +240,7 @@ test("the wallet window identifies EVM failures before dispatch without claiming
     approveTestRequest(context, "evm");
     runInContext(`const originalRequest = provider.request; provider.request = async (request) => { if (request.method === 'eth_sendTransaction') throw ${error}; return originalRequest(request); };`, context);
     await runInContext("runAndReport()", context);
+    assert.equal(runInContext("footer.hidden && walletNote.hidden", context), true, "no pending wallet prompt after a rejection or error");
     assert.equal(context.result.submissionAttempted, true);
     assert.equal(context.result.walletRejected, error.includes("4001"));
     if (error.includes("-32603")) assert.doesNotMatch(context.result.error, /before signing|nothing was sent/);

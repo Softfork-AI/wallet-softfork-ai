@@ -13,7 +13,7 @@ import { base58, fromBase64, hex } from "./bytes.ts";
 import { APPROVAL, canonical, ECDSA, HANDLE, PLAN_NEXT, readRecord, TRADING_KEY_MADE, writeRecord } from "./records.ts";
 import type { SolanaMessage, WalletAction } from "./types.d.ts";
 import { type CheckedFacts, keepsFacts, keepsTo, limitsOf, loadWalletCheck, readSolana } from "./wallet-check.ts";
-import { bitcoinReview, feeOf, type Line, messageReview, planReview, readReview, readSolanaAction, type Review, solanaAddress, type Step } from "./wallet-review.ts";
+import { bitcoinReview, feeOf, type Line, messageReview, type PlanLine, planReview, readReview, readSolanaAction, type Review, solanaAddress, type Step } from "./wallet-review.ts";
 
 const app = document.querySelector<HTMLMetaElement>('meta[name="softfork-app"]')!.content;
 const root = document.querySelector<HTMLElement>("#review")!;
@@ -28,7 +28,7 @@ type AskedStep = { chain: number | "solana"; account: string; walletId: string; 
 /** An action the app names, which its wallet or, with `signs`, its trading key signs. */
 type Asked = { actionId: string; walletId: string; walletAction: WalletAction; intent?: unknown; signs?: string; desktop?: boolean; stays?: boolean };
 /** A review to draw, of an action or of a plan that starts with one. */
-type Approval = Asked & { review: Told & { more: Line[] }; plan?: { steps: AskedStep[] }; locked?: boolean; waiting?: string; logo?: string };
+type Approval = Asked & { review: Told & { more: Line[] }; plan?: { steps: AskedStep[] }; locked?: boolean; waiting?: string; logo?: string; icons?: Record<string, string> };
 /** A step of a plan already approved: its place among the steps, or -1 for its first action prepared again. */
 type Following = Asked & { handle: string; plan: string; step: number };
 /** What an approval says: the action by its digest, or the bytes of a trading key's order. */
@@ -149,11 +149,128 @@ function element<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, className?: 
   return made;
 }
 
-function lines(rows: Line[]) {
-  return element("dl", "lines", ...rows.map(([label, text, address]) => {
+// The app supplies decorative marks. The amounts, addresses and names remain the wallet's.
+function reviewLink(key: string, value: string | HTMLElement, title: string, icon?: string) {
+  const link = element("button", "review-link");
+  link.type = "button";
+  link.setAttribute("role", "link");
+  link.title = title;
+  const { actionId } = shown.approval;
+  link.addEventListener("click", (event) => {
+    if (event.isTrusted) answer({ actionId, reviewLink: key });
+  });
+  if (icon && (icon.startsWith("data:image/") || icon.startsWith("/assets/") || icon.startsWith("/src/assets/"))) {
+    const image = new Image();
+    image.alt = "";
+    image.addEventListener("error", () => image.remove());
+    image.src = new URL(icon, app).href;
+    link.append(image);
+  }
+  link.append(typeof value === "string" ? element("span", "", value) : value);
+  return link;
+}
+
+// The review is a cross-origin frame. A user-initiated copy event works without
+// giving the frame permission to write to the clipboard in the background.
+function copyAddress(address: string) {
+  let written = false;
+  function write(event: ClipboardEvent) {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData("text/plain", address);
+    event.preventDefault();
+    written = true;
+  }
+  document.addEventListener("copy", write);
+  try {
+    return document.execCommand("copy") && written;
+  } finally {
+    document.removeEventListener("copy", write);
+  }
+}
+
+function addressCode(address: string, compact: boolean, contract: boolean) {
+  const full = element("code", compact ? "one-line" : "", address);
+  const link = contract ? reviewLink(address, full, "View contract on the block explorer") : undefined;
+  link?.setAttribute("aria-label", `View contract ${address} on the block explorer`);
+  const copy = element("button", "copy-address");
+  copy.type = "button";
+  function status(message = "") {
+    copy.title = message || "Copy in full";
+    copy.setAttribute("aria-label", message || `Copy ${address}`);
+    copy.textContent = message ? (message === "Copied" ? "✓" : "×") : "";
+  }
+  status();
+  copy.addEventListener("click", async (event) => {
+    if (!event.isTrusted) return;
+    try {
+      if (!copyAddress(address)) await navigator.clipboard.writeText(address);
+      status("Copied");
+    } catch {
+      status("Copy failed");
+    }
+    setTimeout(() => status(), 1500);
+  });
+  const row = element("span", "address", link ?? full, copy);
+  if (compact) {
+    const short = element("button", "show-address", `${address.slice(0, 5)}…${address.slice(-5)}`);
+    short.type = "button";
+    short.title = address;
+    short.setAttribute("aria-label", `Show full address ${address}`);
+    // The short form reveals the address. The explorer arrow stays a separate target.
+    function showFull() {
+      short.remove();
+      (link ?? row).prepend(full);
+    }
+    const fit = new ResizeObserver(() => {
+      showFull();
+      if (full.scrollWidth > full.clientWidth) {
+        full.remove();
+        row.prepend(short);
+      }
+    });
+    fit.observe(row);
+    short.addEventListener("click", () => {
+      fit.disconnect();
+      full.className = "";
+      showFull();
+    });
+  }
+  return row;
+}
+
+function lines(rows: PlanLine[], approval?: Approval) {
+  const icons = approval?.icons;
+  return element("dl", "lines", ...rows.map((row) => {
+    if (!Array.isArray(row)) {
+      if (!approval) throw new Error("Invalid review detail.");
+      const prompts = row.prompts.map(({ title, spender }) =>
+        element("li", "", title, ...(spender ? [addressCode(spender, true, !!icons)] : [])));
+      return element("div", "prompts", element("dt", "", `${prompts.length} wallet prompts`),
+        element("dd", "", element("ol", "", ...prompts)));
+    }
+    const [label, text, address] = row;
     const [value, ...notes] = text.split("\n");
-    return element("div", "", element("dt", "", label),
-      element("dd", "", value, ...notes.map((note) => element("small", "", note)), ...(address ? [element("code", "", address)] : [])));
+    let display: Node | string = value;
+    if (icons) {
+      const asset = value.match(/^[\d,.]+ (\S+)(?: or more| at most)?$/)?.[1];
+      if (address && label === "Permission for") {
+        display = element("span", "", value);
+      } else if (address && (value === "Your own account" || value === "This account")) {
+        display = reviewLink(address, value, "View address on the block explorer", value === "Your own account" ? shown.approval.logo : undefined);
+      } else if (label === "Through" && Object.hasOwn(icons, value)) {
+        display = reviewLink(value, value, "View protocol", icons[value]);
+      } else if (label === "Total fees" || label === "Network fee") {
+        display = reviewLink("fees", value, "View network gas prices", icons.fees);
+      } else if (asset && Object.hasOwn(icons, asset)) {
+        display = reviewLink(asset, value, `View ${asset} on the block explorer`, icons[asset]);
+      }
+    }
+    // Other recipients and unknown spenders can share a short form. Keep those in full.
+    const compact = !!approval && (label === "From" || label === "Inputs" || value === "Your own account" || value === "Your own loan"
+      || value.endsWith(", in your own account") || value.startsWith("The same account on ") || (label === "Permission for" && value !== "This contract"));
+    return element("div", display === value ? "" : "linked", element("dt", "", label),
+      element("dd", "", display, ...notes.map((note) => element("small", "", note)),
+        ...(address ? [addressCode(address, compact, !!icons && label === "Permission for")] : [])));
   }));
 }
 
@@ -172,11 +289,29 @@ function toldRows({ legs = [], accounts = [], rows = [] }: Told, read?: Review, 
   return [...named, ...[...further, ...rows].filter(([label, text]) => !known(label) && !read.lines.some(([own, said]) => own === label && said === text))];
 }
 
-function draw(read: { lines: Line[]; shown?: { read?: Review }[] } | undefined, told: Line[], more: Line[]) {
-  const details = element("details", "", element("summary", "", "Details from Softfork"), lines(more));
+function draw(read: { lines: PlanLine[]; shown?: { read?: Review }[] } | undefined, told: Line[], more: Line[]) {
+  // Only fold the current position for a single, decoded action with no debt.
+  // Changes to collateral rules and unfamiliar rows stay in the main review.
+  const single = read && (!read.shown || read.shown.length === 1 && read.shown[0].read);
+  const supply = single && shown.approval.walletAction?.kind === "evm"
+    && told.some(([label, value]) => label === "Health" && value === "No debt")
+    && told.find(([label, , address]) => label.endsWith(" supplied") && !address);
+  const summary = element("summary", "", supply ? "Projected supply" : "Details from Softfork");
+  if (supply) {
+    const position = ([label, value, address]: Line) => {
+      if (address) return false;
+      if (label === "Health") return value === "No debt";
+      if (label === "Collateral") return value === "None" || /^[\d$]/.test(value) || value.endsWith(" can't back a loan here");
+      return label === "Market" || label === "Borrowing power" || label === supply[0];
+    };
+    more = [...told.filter(position), ...more];
+    told = told.filter((line) => !position(line));
+    summary.append(element("span", "", supply[1]));
+  }
+  const details = element("details", "", summary, ...(supply ? [element("p", "told", "Details from Softfork")] : []), lines(more));
   details.open = Boolean(root.querySelector("details")?.open);
   root.replaceChildren(
-    ...(read ? [lines(read.lines), ...(read.shown?.some((step) => !step.read) ? [] : [element("p", "read", read.shown ? "✓ Checked again each time before your wallet asks" : "✓ Read from what you are about to sign")])] : []),
+    ...(read ? [lines(read.lines, shown.approval), ...(read.shown?.some((step) => !step.read) ? [] : [element("p", "read", read.shown ? "✓ Rechecked before each signature" : "✓ Read from what you are about to sign")])] : []),
     ...(read ? [] : [element("p", "unread", "This page could not read this transaction. What follows is what Softfork says it does.")]),
     ...(read && told.length ? [element("p", "told", "Worked out by Softfork")] : []),
     ...(told.length ? [lines(told)] : []), ...(more.length ? [details] : []), slide.element);
@@ -192,12 +327,14 @@ function drawPlan({ walletAction, plan, review }: Approval, later: PlanStep[], s
     told.unshift(review);
   }
   const read = planReview(steps);
+  const more = review.more.map((line): Line => walletAction?.kind === "evm" && FEES.includes(line[0])
+    ? ["Step 1 fee cap", line[1]] : line);
   draw(read, read.shown.flatMap(({ index, step, label, read: own }) => {
     const rows = toldRows(told[index], own, own && (step.feeMost !== undefined || step.chain === "bitcoin") ? step.chain : undefined);
     if (!own?.asks && !rows.length) throw new Error("This plan has a step nobody described. Nothing was approved.");
     const title = read.shown.length > 1 && own?.title || !own && told[index].title;
     return rows.length && title ? [[label, title], ...rows] : rows;
-  }), review.more);
+  }), more);
 }
 
 // No wallet asks again after an order, so its slide waits until all its lines have been in plain
@@ -304,6 +441,7 @@ function approve() {
 }
 
 async function show(approval: Approval) {
+  if (shown?.approval.actionId !== approval.actionId) document.scrollingElement?.scrollTo(0, 0);
   const asked: typeof shown = shown = { approval };
   slide ??= makeSlide(approve);
   clearTimeout(settling);
@@ -414,5 +552,5 @@ window.addEventListener("message", async (event) => {
   answer({ handle, refused: "Slide to approve this step on its own review." });
 });
 
-new ResizeObserver(() => answer({ height: root.offsetHeight })).observe(root);
+new ResizeObserver(() => answer({ height: root.offsetHeight, scrollable: true })).observe(root);
 answer({ ready: true });

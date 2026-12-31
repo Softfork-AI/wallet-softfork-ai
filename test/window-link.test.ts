@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runInContext } from "node:vm";
 import { functionSource } from "./page-source.ts";
-import { APP, ROUTE, STATE, approvalFrame, approveTestRequest, cookieJar, linkedWindow, memoryStorage, record, source, walletWindow, wcSolana } from "./window.ts";
+import { APP, ROUTE, STATE, approvalFrame, approveTestRequest, cookieJar, evmTransaction, evmWindow, linkedWindow, memoryStorage, record, source, walletWindow, wcSolana } from "./window.ts";
 
 test("a request token is saved under a fresh state and the app's host is asked which account is signed in", async () => {
   const storage = memoryStorage();
@@ -152,6 +152,39 @@ test("a request is taken only once the one before it has ended, whatever the win
   assert.deepEqual(claims, ["1".repeat(64), "2".repeat(64)]);
 });
 
+test("the wallet distinguishes a token approval awaiting confirmation from a request to sign", async () => {
+  const { context } = evmWindow({ chain: "0x1" });
+  const pool = "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+  const word = (value: string) => value.replace(/^0x/, "").padStart(64, "0");
+  context.request.transaction = { ...evmTransaction, chainId: 1, to: usdc, data: "0x095ea7b3" + word(pool) + word("f4240") };
+  approveTestRequest(context, "evm");
+  context.request.resultToken = "f".repeat(64);
+  context.fetch = async () => ({ ok: true, json: async () => context.request });
+  context.setTimeout = () => {};
+  runInContext(functionSource(source, "setState"), context);
+  runInContext('current.plan = "a".repeat(32); renderSavedResults = () => {};', context);
+  const request = context.provider.request, prompts: string[] = [];
+  context.provider.request = async (call: { method: string }) => {
+    if (call.method === "eth_call" || call.method === "eth_sendTransaction") {
+      assert.equal(runInContext("footer.hidden", context), call.method === "eth_call");
+      prompts.push(runInContext("status.textContent", context));
+    }
+    return request(call);
+  };
+  await runInContext('claim("c".repeat(64))', context);
+  assert.equal(runInContext("title.textContent", context), "Allow Aave v3 to use 1 USDC");
+  assert.equal(runInContext("status.textContent", context), "Waiting for Ethereum to confirm your token approval. Keep this tab open for the next step.");
+  assert.equal(runInContext("footer.hidden && walletNote.hidden", context), true);
+
+  context.request.transaction = { ...evmTransaction, chainId: 1, to: pool, data: "0x617ba037" + [usdc, "f4240", evmTransaction.from, "0"].map(word).join("") };
+  approveTestRequest(context, "evm", { approvalActionId: "approval" });
+  await runInContext('claim("d".repeat(64))', context);
+  assert.equal(runInContext("title.textContent", context), "Supply 1 USDC to Aave v3");
+  assert.deepEqual(prompts, ["Review the transaction in MetaMask…", "Checking the transaction with MetaMask…", "Review the transaction in MetaMask…"]);
+  assert.match(runInContext('evmConfirmation({chainId: 8453, data: "0x095ea7b3" + "0".repeat(128)})', context), /Base to confirm your allowance reset/);
+  assert.match(runInContext('evmConfirmation({chainId: 56, data: "0x"})', context), /BNB Chain to confirm your transaction/);
+});
+
 test("the window of a plan waits for its next step, and checks that one as any other", async (t) => {
   const plan = "d".repeat(32), handle = "a".repeat(32), actionId = "b".repeat(64), token = "c".repeat(64);
   const walletAction = (message: string) => ({ kind: "solana", actionRef: { conversationId: "chat" }, data: { expectedAddress: "wallet", message, messageBase64: message === "1" ? "AA==" : "AQ==", send: true } });
@@ -187,7 +220,7 @@ test("the window of a plan waits for its next step, and checks that one as any o
   };
 
   const open = await signedFirst();
-  assert.deepEqual([open.signed, open.status(), open.closed()], [["1"], "Waiting for the network, then your wallet asks again.", 0]);
+  assert.deepEqual([open.signed, open.status(), open.closed()], [["1"], "Waiting for Solana to confirm your transaction. Keep this tab open for the next step.", 0]);
   await open.look();
   assert.equal(open.claims.length, 1, "nothing is claimed while the network confirms");
   await open.approve(open.send("2"), false);

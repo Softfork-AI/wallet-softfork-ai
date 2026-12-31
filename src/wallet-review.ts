@@ -15,7 +15,7 @@ export type Review = { title: string; whole?: boolean; asks?: string; lines: Lin
 type Chain = number | string;
 
 const NETWORKS: Record<Chain, [name: string, coin: string]> = { 1: ["Ethereum", "ETH"], 56: ["BNB Chain", "BNB"], 8453: ["Base", "ETH"], solana: ["Solana", "SOL"] };
-const VENUES: Record<string, string> = { kyberswap: "KyberSwap", uniswap: "Uniswap", uniswap_v4: "Uniswap v4", pancakeswap: "PancakeSwap", pancakeswap_infinity: "PancakeSwap Infinity", aerodrome: "Aerodrome" };
+const VENUES: Record<string, string> = { kyberswap: "KyberSwap", uniswap: "Uniswap v3", uniswap_v4: "Uniswap v4", pancakeswap: "PancakeSwap v3", pancakeswap_infinity: "PancakeSwap Infinity", aerodrome: "Aero" };
 // Contracts that pass a permission on: an exchange here is allowed through its Permit2.
 const PERMIT2 = ["0x000000000022d473030f116ddee9f6b43ac78ba3", "0x31c2f6fcff4f8759b3bd5bf0e1084a055615c768"];
 // KyberSwap's address for the network's own coin, and the one the liquidity venues use.
@@ -146,10 +146,10 @@ function callReview(call: CheckedCall, chainId: Chain, from: string): Review {
     const { input, spender } = call, known = PERMIT2.includes(spender) ? "Permit2" : CONTRACTS[chainId][spender], whom = known ?? "a contract";
     const permission: Line[] = [["Permission for", known ?? "This contract", spender], ["Network", network]];
     const listed = TOKENS[chainId][input];
-    if (call.amount === "0") return { title: `Take back ${whom}'s permission for ${listed?.[0] ?? "a token"}`, asks: `to take back the permission of ${whom} (${spender})`,
+    if (call.amount === "0") return { title: `Take back ${whom}'s permission for ${listed?.[0] ?? "a token"}`, asks: `Revoke ${listed?.[0] ?? "token"} access for ${whom}`,
       lines: [listed ? ["New permission", `None: 0 ${listed[0]}`] : ["New permission", "None, for this token", input], ...permission] };
     if (!listed) return { title: `Allow ${whom} to use a token`, lines: [["Token allowed", counted(call.amount), input], ...permission] };
-    return { title: `Allow ${whom} to use ${sum(call.amount, input)}`, whole: true, asks: `to let ${whom} (${spender}) use exactly ${sum(call.amount, input)}`,
+    return { title: `Allow ${whom} to use ${sum(call.amount, input)}`, whole: true, asks: `Approve exactly ${sum(call.amount, input)} for ${whom}`,
       lines: [["You allow", sum(call.amount, input)], ...permission] };
   }
   if (operation === "kyberswap_approve" || operation === "liquidity_approve" || operation === "liquidity_leave") {
@@ -157,12 +157,12 @@ function callReview(call: CheckedCall, chainId: Chain, from: string): Review {
     const permit2 = spender !== undefined && PERMIT2.includes(spender);
     // Taking liquidity out in one step does not name the contract it lets hold it: the app says which.
     const permission: Line[] = spender ? [["Permission for", permit2 ? `Permit2, which ${venue} uses` : venue, spender]] : [];
-    const whom = `${permit2 ? "Permit2" : venue}${spender ? ` (${spender})` : ""}`;
+    const whom = permit2 ? "Permit2" : venue;
     const hour = operation === "liquidity_leave" ? ", for at most an hour" : "";
     // What the permission was before is not in the call, so that stays with what the app says.
-    if (call.amount === "0") return { title: `Take back ${venue}'s permission for ${name(address)}`, asks: `to take back the permission of ${whom} for ${name(address)}`,
+    if (call.amount === "0") return { title: `Take back ${venue}'s permission for ${name(address)}`, asks: `Revoke ${name(address)} access for ${whom}`,
       lines: [["New permission", `None: 0 ${name(address)}`], ...permission, through] };
-    return { title: `Allow ${venue} to use ${sum(call.amount, address)}`, whole: true, asks: `to let ${whom} use exactly ${sum(call.amount, address)}${hour}`,
+    return { title: `Allow ${venue} to use ${sum(call.amount, address)}`, whole: true, asks: `Approve exactly ${sum(call.amount, address)} for ${whom}${hour}`,
       lines: [["You allow", sum(call.amount, address) + hour], ...permission, through] };
   }
   if (operation === "liquidity_add") {
@@ -180,7 +180,7 @@ function callReview(call: CheckedCall, chainId: Chain, from: string): Review {
   const bound = operation !== "liquidity_withdraw" ? "" : call.least.every((least) => least === "0") ? ", with no least amount" : `\nAt least ${call.least.join(" and ")} of their smallest units`;
   const paid: Line[] = !pair ? [["You receive", `The position's own two tokens${bound}`]]
     : pair.map((address, index): Line => ["You receive", `${least(call.least[index], address)} or more`]);
-  return { title, asks: `to ${title[0].toLowerCase()}${title.slice(1)}`,
+  return { title, asks: title,
     lines: [["Action", title], ...(operation === "liquidity_approve_position" ? [] : operation === "liquidity_stake" ? [["Held by", `${venue}'s farm, for your account`] satisfies Line]
       : operation === "liquidity_unstake" || call.protocol === "aerodrome" && operation === "liquidity_harvest" ? [own] : [...paid, own]), through] };
 }
@@ -404,13 +404,15 @@ export async function readReview(check: WebAssembly.Instance, { walletAction, si
 export type Step = {
   chain: Chain; account: string; walletId?: string; feeMost?: string | bigint; slippageBps?: number; exact?: boolean; limits?: CheckedFacts[]; message?: Review;
 } & Partial<CheckedFacts>;
-type Shown = { index: number; step: Step; call?: CheckedCall; read?: Review; asks: string[]; label: string };
+type Prompt = { title: string; spender?: string };
+export type PlanLine = Line | { prompts: Prompt[] };
+type Shown = { index: number; step: Step; call?: CheckedCall; read?: Review; prompts: Prompt[]; label: string };
 
 const protocolOf = (call: CheckedCall) => "protocol" in call ? call.protocol : undefined;
 const PERMISSIONS = ["kyberswap_approve", "liquidity_approve", "liquidity_leave", "liquidity_approve_position", "token_approve"];
 
 /** The lines of a plan, drawn from what its steps are held to (`limitsOf`). A permission shows with the
- * action it is for: the person decides once, and one line says that the wallet asks for each. `shown`
+ * action it is for: the person decides once and sees each wallet prompt in order. `shown`
  * has the actions in turn with what this page reads in each, for the app to add what it does not. */
 export function planReview(steps: Step[]) {
   const shown: Shown[] = [];
@@ -420,28 +422,29 @@ export function planReview(steps: Step[]) {
     const next = shown[0];
     if (read?.asks && call && PERMISSIONS.includes(call.operation) && next?.step.chain === step.chain && next.step.account === step.account
       && next.call && (call.operation === "token_approve" ? next.call.operation === "use" && next.call.contract === call.spender
-        : !PERMISSIONS.includes(next.call.operation) && next.call.operation !== "use" && protocolOf(next.call) === protocolOf(call))) next.asks.unshift(read.asks);
-    else shown.unshift({ index, step, call, read, asks: [read ? read.asks! : "for the action below"], label: "" });
+        : !PERMISSIONS.includes(next.call.operation) && next.call.operation !== "use" && protocolOf(next.call) === protocolOf(call))) {
+      next.prompts.unshift({ title: read.asks, spender: "spender" in call ? call.spender : undefined });
+    } else shown.unshift({ index, step, call, read, prompts: read ? [{ title: read.title }] : [], label: "" });
   }
   const chains = [...new Set(steps.map(({ chain }) => chain))];
   const accounts = new Set(steps.map(({ account }) => account)).size;
-  const lines = shown.flatMap(({ step, read, asks }, at): Line[] => {
+  const lines = shown.flatMap(({ step, read, prompts }, at): PlanLine[] => {
     const { chain, account } = step, network = NETWORKS[chain]?.[0];
     const label = shown.length > 1 ? `Step ${at + 1}` : "Action";
     shown[at].label = label;
     return [
       ...(shown.length > 1 && read ? [[label, read.title] satisfies Line] : []),
       ...(read ? [] : [[label, `This page could not read this step\nSoftfork says below what it does${network ? `, on ${network}` : ""}`] satisfies Line]),
-      ...(accounts > 1 && account && !read?.lines.some((line) => line.includes(account)) ? [["From", account] satisfies Line] : []),
+      ...(accounts > 1 && account && !read?.lines.some((line) => line.includes(account)) ? [["From", "", account] satisfies Line] : []),
       // A range that follows the price until its step is prepared (Near, in the check).
       ...(read?.lines ?? []).map(([name, text, ...rest]): Line => [name, name === "Price range" && !step.exact ? `${text}\nEach end may move up to 5% with the price before this step` : text, ...rest]),
-      ...(asks.length > 1 ? [["Your wallet", `Asks ${asks.length} times: first ${asks.join(", then ")}.`] satisfies Line] : []),
+      ...(prompts.length > 1 ? [{ prompts }] : []),
     ];
   });
   if (shown.length > 1) lines.push(["Your wallet", `Asks ${steps.length} times in all`]);
   for (const chain of chains) {
     const fees = steps.filter((step) => step.chain === chain && step.feeMost !== undefined);
-    if (fees.length) lines.push(["Network fees", `${feeText(chain, fees.reduce((sum, { feeMost }) => sum + BigInt(feeMost!), 0n))}${chains.length > 1 ? `, on ${NETWORKS[chain][0]}` : ""}`]);
+    if (fees.length) lines.push(["Total fees", `${feeText(chain, fees.reduce((sum, { feeMost }) => sum + BigInt(feeMost!), 0n))}${chains.length > 1 ? `, on ${NETWORKS[chain][0]}` : ""}`]);
   }
   return { lines, shown };
 }
