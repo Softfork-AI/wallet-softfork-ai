@@ -120,7 +120,9 @@ export async function walletConnectFor(chainIds: string[], method: string): Prom
     const account = walletConnectAccount(wcSession, chainIds, method, current.session.expectedAddress);
     if (account && await walletConnectId(wcSession.peer?.metadata) === current.session.walletId) return { client, wcSession, walletId: current.session.walletId, ...account };
   }
-  const wcSession = await connectWalletConnect(client, "This account's wallet is not connected. Scan this code with the wallet app that holds it, then approve the connection.");
+  // Only a legacy Safe exit needs personal_sign, and only on Polygon.
+  const scope = method === "personal_sign" ? { eip155: { chains: chainIds, methods: [method], events: [] } } : undefined;
+  const wcSession = await connectWalletConnect(client, "This account's wallet is not connected. Scan this code with the wallet app that holds it, then approve the connection.", scope);
   // Only the wallet chosen in Softfork signs: another app holding the address is refused before it is asked.
   if (await walletConnectId(wcSession.peer?.metadata) !== current.session.walletId) {
     throw new Error(`${walletConnectName(wcSession.peer?.metadata)} is not the wallet chosen to sign this action. Scan the code with the chosen wallet app, or pick this one under Sign with in Softfork.`);

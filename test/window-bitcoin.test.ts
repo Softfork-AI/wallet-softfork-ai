@@ -55,16 +55,29 @@ test("Bitcoin refuses a changed account, network, fee or input selection before 
   }
 });
 
-test("MetaMask without exact PSBT signing cannot fall back to a wallet-built payment", async () => {
-  const fixture = metamaskBitcoinWindow();
-  const { context, wallet, calls } = fixture;
+test("an unavailable Bitcoin wallet shows the account once and no signing instructions or fallback payment", async () => {
+  const xverse = xverseWindow(), metamask = metamaskBitcoinWindow();
+  delete xverse.context.window.XverseProviders;
+  const { wallet, calls } = metamask;
   Reflect.deleteProperty(wallet, "client");
   Object.assign(wallet.features, { "sats-connect:": { provider: { request: (method: string) => calls.push(method) } } });
-  approveBitcoin(fixture);
-  await runInContext("runAndReport()", context);
-  assert.equal(context.result.ok, false);
-  assert.match(context.result.error, /version of MetaMask/);
-  assert.deepEqual(calls, []);
+  for (const [fixture, name] of [[xverse, "Xverse"], [metamask, "MetaMask"]] as const) {
+    const { context } = fixture;
+    const { data } = approveBitcoin(fixture);
+    await runInContext("runAndReport()", context);
+    assert.equal(context.result.ok, false);
+    assert.match(context.result.error, new RegExp(`version of ${name}`));
+    assert.equal(runInContext("title.textContent", context), `${name} unavailable`);
+    assert.equal(runInContext("walletNote.hidden", context), true);
+    const details = JSON.stringify(runInContext("summary.children", context));
+    const links = (row: number) => runInContext(`summary.children[0].children[${row}].children[1].children`, context);
+    assert.deepEqual([links(0)[0].children[0].src, links(0)[0].children[1], links(0)[0].href], ["/bitcoin.svg", "0.0015 BTC", "https://mempool.space"]);
+    const [payee, payeePage] = links(1)[1].children, [sender, short, senderPage] = links(3)[1].children;
+    assert.deepEqual([payee.textContent, payee.className, payeePage.href], [data.recipient, "expanded", `https://mempool.space/address/${data.recipient}`], "who is paid stays in full");
+    assert.deepEqual([sender.textContent, short.textContent, senderPage.href], [data.expectedAddress, `${data.expectedAddress.slice(0, 5)}…${data.expectedAddress.slice(-5)}`, `https://mempool.space/address/${data.expectedAddress}`]);
+    assert.ok(details.includes(data.recipient));
+    assert.deepEqual(fixture.calls, []);
+  }
 });
 
 test("Bitcoin drops late signatures after expiry, account or network changes and never falls back to sending", async () => {

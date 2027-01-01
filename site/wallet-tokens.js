@@ -204,6 +204,16 @@ export const CONTRACTS = {
         "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9": "Morpho",
     },
 };
+/** The contracts a script of the app's runs on Alephium: the bridge's own and the ones that pay out what
+ * comes from Ethereum and BNB Chain, and PowFi's router, position manager and staking. */
+export const ALEPHIUM_CONTRACTS = {
+    "7f42f8e21128e70c7a30098a32c5c388de7eb4ffc6ef7dd86f72e8e11acc4800": "Alephium Bridge",
+    "a3416ba82ddec3a0112764d911f09617c25c016471ff10f5343aa53635af0900": "Alephium Bridge",
+    "e9d026ca9a1b16429a82e61827cb79db88dcbcf9008c68e0575d84e432b7dd00": "Alephium Bridge",
+    "5864bd4c87de9a8d43d1b52256eec4044e3abe7886dc8c4e88c854446bed3200": "PowFi",
+    "175137a8ca0f8ac01cb8dc6d08001d42ac6ddd3e38606cd7c280a62cfcfc5a00": "PowFi",
+    "6dc961b59aae53c768fe6f608e6bea30f6747041af3fd800c8c6533766e54f00": "PowFi",
+};
 /** The contracts an action calls without giving them a permission first. */
 export const CALLED = {
     "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "Lido",

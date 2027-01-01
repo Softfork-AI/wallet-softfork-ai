@@ -16,9 +16,18 @@
         <img class="brand" src="/softfork-logo.svg" width="268" height="66" alt="Softfork">
         <p id="network" hidden>Alephium · Mainnet</p>
       </header>
+      <ol id="approval-progress" aria-label="Wallet steps" hidden>
+        <li id="approval-step">Approve</li>
+        <li id="action-step">Next step</li>
+      </ol>
       <h1 id="title">Loading request…</h1>
       <div id="summary"></div>
       <p id="wallet-note" class="note" hidden></p>
+      <div id="approval-depth" hidden>
+        <span>Confirmations</span>
+        <strong id="approval-count" role="status"></strong>
+        <progress id="approval-meter" aria-label="Approval confirmations"></progress>
+      </div>
       <img id="walletconnect-qr" alt="WalletConnect code for your wallet app to scan" hidden>
       <button id="connect" type="button" class="primary" hidden></button>
       <div id="picker" hidden>
@@ -32,6 +41,7 @@
       <div class="status-row">
         <div class="ring" aria-hidden="true"></div>
         <p id="status" role="status" aria-live="polite"></p>
+        <a id="approval-receipt" target="_blank" rel="noopener noreferrer" hidden>View approval ↗</a>
       </div>
       <button id="return-to-softfork" type="button" class="primary" hidden>Back to Softfork</button>
       <p id="closes-itself">This window closes on its own.</p>

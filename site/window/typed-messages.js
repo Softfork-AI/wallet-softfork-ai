@@ -8,13 +8,13 @@ import { claimTradingKey } from "./approval.js";
 import { current } from "./current.js";
 import { orderWallet } from "./evm.js";
 import { ledgerAccount } from "./ledger.js";
-import { setState, showLines, showSummary, walletNote } from "./page.js";
+import { messagePlace, setState, showLines, showSummary, walletNote } from "./page.js";
 import { signPolymarket, signPolymarketAccount } from "./polymarket.js";
 import { postResult } from "./results.js";
 import { postRelease } from "./venues.js";
 import { isWalletConnect, walletConnectFor, walletConnectSign } from "./walletconnect.js";
 import { requestWalletSigning, walletId } from "./wallets.js";
-/** The EIP-712 hash of `value`, a flat `type` as all of Hyperliquid's messages are. */
+/** The EIP-712 hash of a flat type, as used by Hyperliquid and Safe. */
 function typedHash({ types }, type, value) {
     const text = (words) => keccak_256(new TextEncoder().encode(words));
     const encoded = types[type].map(({ name, type: kind }) => {
@@ -35,14 +35,23 @@ function typedHash({ types }, type, value) {
 export async function signTyped() {
     // Nothing else is ever signed as a message: a token's own, such as a permit, would let someone spend it.
     const { lines } = await messageReview(await loadWalletCheck(), current.session);
+    const data = current.session.typedData;
+    let safeDigest;
+    if (data.primaryType === "SafeTx") {
+        // Polymarket's Safe relayer uses personal_sign over the EIP-712 digest. Compute both
+        // hashes from the exact message just checked, never from hashes supplied by the app.
+        const domain = typedHash(data, "EIP712Domain", data.domain), message = typedHash(data, "SafeTx", data.message);
+        safeDigest = "0x" + hex(keccak_256(fromHex("1901" + domain + message)));
+        lines.push(["Safe hash", safeDigest]);
+    }
     await claimTradingKey(current.session.typedData);
     setState("waiting", "Waiting for your wallet…");
     showSummary(typeof current.session.summary === "string" ? current.session.summary : "");
-    showLines(lines);
-    if (current.session.typedData.domain.name === "Polymarket CTF Exchange")
+    showLines(lines, messagePlace(current.session), current.session.polymarketWithdrawal);
+    if (data.domain.name === "Polymarket CTF Exchange")
         return signPolymarket();
-    if (current.session.typedData.domain.name === "DepositWallet")
-        return signPolymarketAccount();
+    if (data.domain.name === "DepositWallet" || safeDigest)
+        return signPolymarketAccount(safeDigest);
     if (current.session.walletId === "ledger") {
         // The Ethereum app signs two EIP-712 hashes, made here from the message the user approved; the
         // domain's chain id stays as staged, since the device is on no chain.
@@ -54,11 +63,16 @@ export async function signTyped() {
         await postRelease(await postResult({ ok: true, address: String(current.session.expectedAddress).toLowerCase(), signature, chainId: Number(current.session.typedData.domain.chainId), walletId: "ledger" }));
         return;
     }
+    const { primaryType, message } = current.session.typedData;
+    const tradingKeyNote = primaryType !== "HyperliquidTransaction:ApproveAgent" ? ""
+        : message.agentAddress === "0x0000000000000000000000000000000000000000"
+            ? "Your wallet may show ApproveAgent. A zero agent address revokes trading access."
+            : "Check that the agent address in your wallet matches the trading key above.";
     if (isWalletConnect(current.session.walletId)) {
         // WalletConnect names the chain per request: Arbitrum One, as the extension path asks for.
         const connection = await walletConnectFor(["eip155:42161"], "eth_signTypedData_v4");
         const typedData = { ...current.session.typedData, domain: { ...current.session.typedData.domain, chainId: 42161 } };
-        walletNote.textContent = "What the wallet shows: Arbitrum One as the network; nothing is sent on it, this is a signature, not a transaction. Interacting with 0 is Hyperliquid's empty verifying contract. Only the message fields are authorised: read the primary type, the amount and the direction before confirming.";
+        walletNote.textContent = tradingKeyNote || "What the wallet shows: Arbitrum One as the network; nothing is sent on it, this is a signature, not a transaction. Interacting with 0 is Hyperliquid's empty verifying contract. Only the message fields are authorised: read the primary type, the amount and the direction before confirming.";
         walletNote.hidden = false;
         const signature = await walletConnectSign(connection, "hyperliquid", {
             method: "eth_signTypedData_v4", params: [connection.address, JSON.stringify(typedData)],
@@ -69,7 +83,7 @@ export async function signTyped() {
         return;
     }
     const { item, address } = await orderWallet();
-    walletNote.textContent = "What the wallet shows: the network is the one it is on; nothing is sent on it, this is a signature, not a transaction. "
+    walletNote.textContent = tradingKeyNote || "What the wallet shows: the network is the one it is on; nothing is sent on it, this is a signature, not a transaction. "
         + "Interacting with 0 is Hyperliquid's empty verifying contract. Only the message fields are authorised: read the primary type, the amount and the direction before confirming.";
     walletNote.hidden = false;
     // Hyperliquid accepts the wallet's current chain for this signature.

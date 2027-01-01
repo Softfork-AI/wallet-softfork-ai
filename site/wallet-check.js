@@ -159,7 +159,7 @@ export function readMessage(instance, typedData) {
     if (kind === 36)
         return { operation: "polymarket_withdraw", account, to: address(facts[1]), amount: amount(facts[2]) };
     if (kind === 37)
-        return { operation: "polymarket_collect", account, market: "0x" + facts[1] };
+        return { operation: "polymarket_collect", account, market: "0x" + facts[1], operator: amount(facts[2]) === "0" ? undefined : address(facts[2]) };
 }
 /** A name as text without the marks that could hide or reorder it. */
 export const plainName = (name) => name.replace(/(?!\s)\p{C}/gu, "").trim().split(/\s+/).join(" ");

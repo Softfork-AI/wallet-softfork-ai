@@ -195,7 +195,7 @@ export type WalletMessage =
   | { operation: "polymarket_order"; buys: boolean; account: string; gives: string; gets: string; shares: string }
   | { operation: "polymarket_open"; account: string }
   | { operation: "polymarket_withdraw"; account: string; to: string; amount: string }
-  | { operation: "polymarket_collect"; account: string; market: string };
+  | { operation: "polymarket_collect"; account: string; market: string; operator?: string };
 
 /** What a message says, or nothing for one Softfork does not use. */
 export function readMessage(instance: WebAssembly.Instance, typedData: TypedData): WalletMessage | undefined {
@@ -208,7 +208,7 @@ export function readMessage(instance: WebAssembly.Instance, typedData: TypedData
   if (kind === 33 || kind === 34) return { operation: "polymarket_order", buys: kind === 33, account, gives: amount(facts[1]), gets: amount(facts[2]), shares: text(facts.slice(3, 6).join("")) };
   if (kind === 35) return { operation: "polymarket_open", account };
   if (kind === 36) return { operation: "polymarket_withdraw", account, to: address(facts[1]), amount: amount(facts[2]) };
-  if (kind === 37) return { operation: "polymarket_collect", account, market: "0x" + facts[1] };
+  if (kind === 37) return { operation: "polymarket_collect", account, market: "0x" + facts[1], operator: amount(facts[2]) === "0" ? undefined : address(facts[2]) };
 }
 
 /** A name as text without the marks that could hide or reorder it. */

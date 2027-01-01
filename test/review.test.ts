@@ -7,7 +7,7 @@ import bs58 from "bs58";
 import { bitcoinTransfer } from "./bitcoin.ts";
 import { pageSource } from "./page-source.ts";
 import { hyperliquidMessage, OWNER, POLYMARKET_ALLOWS, POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS, POLYMARKET_CONDITION, POLYMARKET_MARKET, POLYMARKET_PAYS, POLYMARKET_SHARES, polymarketCall, polymarketCalls, polymarketOrder,
-  tradingKeyMessage } from "./window.ts";
+  polymarketSafe, tradingKeyMessage } from "./window.ts";
 import * as walletCheck from "../src/wallet-check.ts";
 import * as walletReview from "../src/wallet-review.ts";
 import TOKENS from "../src/wallet-tokens.ts";
@@ -58,9 +58,9 @@ test("the review reads who a transfer pays, and a Uniswap swap that pays its own
   const built = (name: string) => evm({ ...swap, ...cases.find((made: { name: string }) => made.name === name).call });
   const line = async (action: ReturnType<typeof evm>) => (await readReview(check, action))?.lines.slice(0, 2);
   const to = `0x${"22".repeat(20)}`;
-  assert.deepEqual(await line(built("ETH transfer")), [["You send", "0.5 ETH"], ["Paid to", "This account", to]]);
+  assert.deepEqual(await line(built("ETH transfer")), [["You send", "0.5 ETH"], ["Paid to", "This address", to]]);
   const paid = built("USDC transfer");
-  assert.deepEqual(await line(paid), [["You send", "1.5 USDC"], ["Paid to", "This account", to]]);
+  assert.deepEqual(await line(paid), [["You send", "1.5 USDC"], ["Paid to", "This address", to]]);
   const unlisted = await readReview(check, evm({ ...paid.walletAction.data, to: `0x${"33".repeat(20)}` }));
   assert.deepEqual([unlisted?.whole, unlisted?.lines[0]], [undefined, ["Token sent", "1,500,000 units\nOf this contract, which this page does not know as a token", `0x${"33".repeat(20)}`]]);
   const any = evm({ ...paid.walletAction.data, to: `0x${"33".repeat(20)}`, data: `0x095ea7b3${"22".repeat(20).padStart(64, "0")}${"f".repeat(64)}` });
@@ -104,8 +104,8 @@ test("a bridge to Alephium names the account it pays there, in the form that acc
   const send = (bytes: number[], target = 255n) => evm({ ...swap, chainId: 1 as 8453, to: bridge, value: `0x${eth.toString(16)}`,
     data: `0x24820ef8${[target, 128n, 0n, 7n, BigInt(bytes.length)].map(word).join("")}${Buffer.from(bytes).toString("hex").padEnd(128, "0")}` });
   const old = bs58.encode([0, ...Array(32).fill(7)]), groupless = bs58.encode([4, 0, ...Array(37).fill(9)]);
-  assert.deepEqual((await readReview(check, send(account(old))))?.lines.slice(0, 2), [["You send", "0.2 ETH"], ["Paid to", "This account on Alephium", old]]);
-  assert.deepEqual((await readReview(check, send(account(groupless, 0))))?.lines[1], ["Paid to", "This account on Alephium", `${groupless}:0`]);
+  assert.deepEqual((await readReview(check, send(account(old))))?.lines.slice(0, 2), [["You send", "0.2 ETH"], ["Paid to", "This address on Alephium", old]]);
+  assert.deepEqual((await readReview(check, send(account(groupless, 0))))?.lines[1], ["Paid to", "This address on Alephium", `${groupless}:0`]);
   await assert.rejects(readReview(check, send([3, ...Array(32).fill(7)])), /cannot name/);
   await assert.rejects(readReview(check, send(account(old), 2n)), /does not allow/, "another network");
   // The message a bridge signs, after one signature: a claim pays only the account it names.
@@ -144,10 +144,15 @@ test("the review reads the messages Hyperliquid takes", async () => {
   const unit = `0x${"44".repeat(20)}`;
   const send = hyperliquidMessage("SendAsset", "string hyperliquidChain,string destination,string sourceDex,string destinationDex,string token,string amount,string fromSubAccount,uint64 nonce",
     { destination: unit, sourceDex: "spot", destinationDex: "spot", token: "USOL:0x49b67c39f5566535de22b29b0e51e685", amount: "0.17", fromSubAccount: "" });
-  assert.deepEqual((await review(send))?.lines, [["You send", "0.17 of Hyperliquid's token", "USOL:0x49b67c39f5566535de22b29b0e51e685"], ["Paid to", "This account on Hyperliquid", unit]]);
+  assert.deepEqual((await review(send))?.lines, [["You send", "0.17 of Hyperliquid's token", "USOL:0x49b67c39f5566535de22b29b0e51e685"], ["Paid to", "This address on Hyperliquid", unit]]);
   const move = (toPerp: boolean) => hyperliquidMessage("UsdClassTransfer", "string hyperliquidChain,string amount,bool toPerp,uint64 nonce", { amount: "10", toPerp });
   assert.deepEqual(await Promise.all([move(true), move(false)].map(async (typed) => (await review(typed))?.lines[1][1])), ["Your own perps balance on Hyperliquid", "Your own spot balance on Hyperliquid"]);
-  assert.match(JSON.stringify(await review(tradingKeyMessage(unit))), new RegExp(`Allow a trading key.*for an hour, without asking your wallet","${unit}`));
+  assert.deepEqual((await review(tradingKeyMessage(unit)))?.lines, [
+    ["Trading key", "Hyperliquid", unit], ["Access", "Trade for up to 1 hour without another wallet prompt."],
+  ]);
+  assert.deepEqual((await review(tradingKeyMessage("0x" + "00".repeat(20))))?.lines, [
+    ["Trading key", "Hyperliquid"], ["Access", "Revoke trading access."],
+  ]);
   await assert.rejects(review({ ...send, message: { ...send.message, note: "x" } }), UNUSED, "a field nobody shows");
   for (const toPerp of ["0", 0, []]) await assert.rejects(review({ ...move(true), message: { ...move(true).message, toPerp } }), UNUSED, "a wallet would sign it as false");
   const out = { token: "USDC", amount: "100", sourceDex: "spot", destinationRecipient: "0xe087f468efaece33b6b9b15c9448b8268bc3efe4", addressEncoding: "hex", destinationChainId: 3, gasLimit: 400_000, data: `0x${"11".repeat(255)}` };
@@ -219,6 +224,47 @@ test("the review names the market of a Polymarket order from Polymarket itself, 
   for (const change of [{ wallet: someone }, { deadline: String(Math.floor(Date.now() / 1000) + 7_200) }]) await assert.rejects(review(polymarketCalls([POLYMARKET_PAYS], change)), UNUSED, JSON.stringify(change));
 });
 
+test("a Safe can only redeem one market, approving only the matching share operator", async (t) => {
+  const review = (typedData: TypedData, expectedAddress = OWNER) => readReview(check, { walletAction: { kind: "hyperliquid", data: { typedData, expectedAddress } } });
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    assert.equal(url, `https://gamma-api.polymarket.com/markets?condition_ids=${POLYMARKET_CONDITION}`);
+    return Response.json([POLYMARKET_MARKET]);
+  });
+  const router = "0x12121212006e4cd160d18e3f00711da5c3372600", shares = "0x006f54f7f9a22e0000cc2ab60031000000ae9fef";
+  const allow = polymarketCall(shares, "a22cb465", router, 1);
+  const redeem = (side: number, market = POLYMARKET_CONDITION, amount = 7) => polymarketCall(router, "d217a3cc", market, side, amount);
+  const claim = POLYMARKET_COLLECTS, approval = POLYMARKET_ALLOWS_SHARES;
+  for (const calls of [[claim], [approval, claim], [redeem(1)], [redeem(0), redeem(1)], [allow, redeem(0)], [allow, redeem(0), redeem(1)]]) {
+    const result = await review(polymarketSafe(calls));
+    assert.equal(result?.title, "Collect from Polymarket");
+    assert.deepEqual(result?.lines[0], ["Market", "Will it rain?"]);
+    assert.deepEqual(result?.lines.at(-1), ["Safe signature", "Valid until this Safe uses nonce 4. No time limit."]);
+    assert.equal(result?.lines.find(([label]) => label === "Permission for")?.[2], calls[0] === approval ? claim.target.toLowerCase() : calls[0] === allow ? router : undefined);
+  }
+  const other = "0x" + "ab".repeat(31) + "00";
+  for (const calls of [[], [approval], [allow], [POLYMARKET_ALLOWS], [POLYMARKET_ALLOWS, claim], [allow, claim], [approval, redeem(0)],
+    [approval, { ...claim, target: "0xada2005600dec949baf300f4c6120000bdb6eaab" }], [approval, approval, claim], [claim, approval],
+    [claim, claim], [claim, POLYMARKET_PAYS], [POLYMARKET_PAYS, claim], [approval, { ...claim, value: "1" }],
+    [redeem(0), redeem(1, other)], [redeem(0), redeem(0)], [allow, redeem(1), redeem(1)], [redeem(2)], [redeem(0, other, 0)],
+    [redeem(1, other.slice(0, -1) + "1")], [allow, redeem(1), redeem(0), redeem(1)]]) await assert.rejects(review(polymarketSafe(calls)), UNUSED);
+
+  const safe = polymarketSafe([approval, claim]), { domain, message, types } = safe;
+  await assert.rejects(review(safe, claim.target), /not this wallet/);
+  await assert.rejects(review({ ...safe, domain: { ...domain, verifyingContract: polymarketCalls([claim]).message.wallet } }), /not this wallet/);
+  for (const change of [{ domain: { ...domain, chainId: 1 } }, { domain: { ...domain, version: "1" } }, { primaryType: "Batch" },
+    { types: { ...types, SafeTx: types.SafeTx.slice(0, -1) } }, { types: { ...types, EIP712Domain: types.EIP712Domain.toReversed() } }]) {
+    await assert.rejects(review({ ...safe, ...change }), UNUSED);
+  }
+  const { data } = message;
+  const changed = (at: number) => data.slice(0, at) + (data[at] === "0" ? "1" : "0") + data.slice(at + 1);
+  for (const change of [{ value: "1" }, { to: router }, { operation: "0" }, { operation: 1 }, { nonce: "-1" }, { deadline: "1" }, { safeTxGas: "1" },
+    { gasPrice: "1" }, { gasToken: OWNER }, { baseGas: "1" }, { refundReceiver: OWNER },
+    // Selector, ABI offset and size, nested delegatecall and nested size, padding and trailing data.
+    ...[changed(2), changed(73), changed(137), changed(139), changed(307), changed(data.length - 1), data + "00", data.slice(0, -2)].map((data) => ({ data }))]) {
+    await assert.rejects(review({ ...safe, message: { ...message, ...change } }), UNUSED);
+  }
+});
+
 test("Polymarket withdrawals must pay the bridge address issued for this account, signer, chain and token", async (t) => {
   const calls = polymarketCalls([POLYMARKET_PAYS], { deadline: String(Math.floor(Date.now() / 1000) + 300) });
   const bridge = `0x${"33".repeat(20)}`;
@@ -249,6 +295,13 @@ test("Polymarket withdrawals must pay the bridge address issued for this account
     assert.deepEqual(queried.pop(), { address: calls.message.wallet.toLowerCase(), recipientAddr: OWNER, toChainId: String(chainId), toTokenAddress: token });
   }
   const refused = /Could not verify the withdrawal address/;
+  const safe = polymarketSafe([POLYMARKET_PAYS]);
+  const withdrawal = await review(base, safe);
+  assert.equal(withdrawal?.title, "Withdraw 5 pUSD from Polymarket");
+  assert.deepEqual(withdrawal?.lines.at(-1), ["Safe signature", "Valid until this Safe uses nonce 4. No time limit."]);
+  assert.deepEqual(queried.pop(), { address: safe.domain.verifyingContract.toLowerCase(), recipientAddr: OWNER, toChainId: "8453", toTokenAddress: USDC });
+  await assert.rejects(review(base, safe, bridge), /not this wallet/);
+  await assert.rejects(review(base, { ...safe, message: { ...safe.message, operation: "1" } }), UNUSED);
   for (const route of [{ ...base, chainId: 1 }, { ...base, chainId: 137 }, { ...base, token: "0x4200000000000000000000000000000000000006" },
     { ...base, recipientAddr: bridge }]) await assert.rejects(review(route), refused);
   await assert.rejects(review(base, calls, bridge), /not this wallet/);
@@ -260,7 +313,10 @@ test("Polymarket withdrawals must pay the bridge address issued for this account
   assert.deepEqual(queried, []);
   for (response of [() => Response.json({ address: { evm: OWNER } }), () => Response.json({ address: {} }),
     () => Response.json({ address: { evm: bridge } }, { status: 503 }), () => new Response("wrong format"),
-    () => { throw new TypeError("network unavailable"); }]) await assert.rejects(review(), refused);
+    () => { throw new TypeError("network unavailable"); }]) {
+    await assert.rejects(review(), refused);
+    await assert.rejects(review(base, safe), refused);
+  }
 });
 
 /** An element as far as wallet-approval.js uses one. */
@@ -337,8 +393,15 @@ test("the slide uses the exact Bitcoin payment, change and fee, leaving the swap
   const review = { legs: [["You send", "0.0015 BTC"], ["You receive at least", "120 USDC"]], more: [],
     rows: [["From", data.expectedAddress], ["Recipient", data.recipient], ["Network fee", "estimate"], ["Inputs", "2 confirmed"], ["Change", "estimate"]] };
   await page.deliver({ ...shown, walletAction, review });
-  assert.ok(page.root.text.startsWith(`You send 0.0015 BTC Paid to This account ${data.recipient} Network fee 0.000005 BTC (500 sats) Inputs 2 from your account ${data.expectedAddress} Change 0.000495 BTC back to the same account Network Bitcoin mainnet ✓ Read from what you are about to sign Worked out by Softfork You receive at least 120 USDC`));
+  assert.ok(page.root.text.startsWith(`You send 0.0015 BTC Paid to This address ${data.recipient} Network fee 0.000005 BTC (500 sats) Inputs 2 from your account ${data.expectedAddress} Change 0.000495 BTC back to the same account Network Bitcoin ✓ Read from what you are about to sign Worked out by Softfork You receive at least 120 USDC`));
   assert.doesNotMatch(page.root.text, /estimate|confirmed/);
+  const swap = reviewPage();
+  await swap.deliver({ ...shown, walletAction, review: { ...review, rows: [
+    ["Arrives at", "Your own Ethereum account"], ["If the swap fails", "Refunded to this wallet, less 1900 sats"],
+  ] } });
+  assert.ok(swap.root.classes.has("bitcoin-swap"));
+  assert.match(swap.root.text, /You receive at least 120 USDC Arrives at Your own Ethereum account If the swap fails .*1900 sats Slide/);
+  assert.ok(!page.root.classes.has("bitcoin-swap"));
   page.slide();
   assert.equal(page.approved().length, 1);
 
@@ -443,6 +506,7 @@ test("a permission and its swap are one review with one slide, and the swap then
   const { page, plan, step, tab } = await slidPlan([later, { ...later, call: { to: USDC, value: "0x0", data: approve.data } }]);
   assert.match(page.root.text, /Step 1 Swap 100 USDC for ETH .*You receive 0\.0652051 ETH or more .*2 wallet prompts Approve exactly 100 USDC for KyberSwap 0x[0-9a-f]{40} Swap 100 USDC for ETH/);
   assert.equal(left(page.cookies.find((cookie) => cookie.includes("walletApproval"))!).plan, plan, "the wallet window learns that more follows");
+  assert.equal(left(page.cookies.find((cookie) => cookie.includes("walletApproval"))!).nextTitle, "Swap 100 USDC for ETH");
   const { answer, cookies, handle } = await step();
   assert.deepEqual(answer, { handle }, "approved without a slide");
   const approval = cookies.find((cookie) => cookie.includes(`walletApproval.${handle}`))!;
@@ -450,6 +514,20 @@ test("a permission and its swap are one review with one slide, and the swap then
   assert.match((await step()).answer.refused!, /already approved once/);
   assert.equal(tab.storage.size, 0, "a refused step ends the plan");
   assert.deepEqual(JSON.parse(decodeURIComponent(tab.cookies.get(`__Host-softfork.planNext.${plan}`)!)), { ended: true }, "and the window that waits for it closes");
+});
+
+test("an open-wallet fallback replaces only the disabled waiting slide", async () => {
+  const page = reviewPage();
+  const slider = () => page.root.find((node) => node.className === "slide")!;
+  await page.deliver({ ...shown, locked: true, waiting: "Waiting for MetaMask", handoff: true });
+  assert.equal(slider().hidden, true);
+  page.slide();
+  assert.equal(page.approved().length, 0);
+  await page.deliver({ ...shown, locked: true, waiting: "Waiting for MetaMask" });
+  assert.equal(slider().hidden, false);
+  assert.equal(page.knob().disabled, true);
+  await page.deliver({ ...shown, handoff: true });
+  assert.equal(slider().hidden, false);
 });
 
 test("a later step gets no approval unless it is the one slid for", async (t) => {
@@ -574,6 +652,96 @@ async function solanaPlanned(asked: object, sent: object) {
   return { text: page.root.text, refused: frame.answers.at(-1)!.refused as string | undefined, approved: frame.cookies.some((cookie) => cookie.includes("walletApproval")) };
 }
 
+test("the Solana review links decoded amounts, all venues, network and account without approving", async () => {
+  const page = reviewPage({ inWalletWindow: true });
+  const icons = { SOL: "/assets/sol.png", USDC: "/assets/usdc.png", "Jupiter Swap": "/assets/jupiter.png",
+    Orca: "/assets/orca.png", Solana: "/assets/sol.png" };
+  const step = solanaStep("orca SOL->USDC", 10_000_000n, 580_000n);
+  step.limits[0].facts[0] = word(6n); // Jupiter Swap via Orca
+  await page.deliver({ actionId, plan: { steps: [step] }, review, icons, logo: "/assets/phantom.png" });
+  const links = [
+    ["0.01 SOL at most", "SOL"], ["0.58 USDC or more", "USDC"],
+    ["Jupiter Swap", "Jupiter Swap"], ["Orca", "Orca"], ["Solana", "Solana"], ["Up to 0.000105 SOL", "SOL"],
+  ];
+  assert.match(page.root.text, /Through Jupiter Swap via +Orca on +Solana .*Worked out by Softfork Network fee/);
+  for (const [label, key] of links) {
+    const link = page.root.find((node) => node.attributes.get("role") === "link" && node.text === label);
+    assert.ok(link?.querySelector("img"), label);
+    const click = link!.listeners.get("click")!;
+    const before = page.answers.length;
+    click({ isTrusted: false });
+    assert.equal(page.answers.length, before);
+    click({ isTrusted: true });
+    assert.deepEqual(page.answers.at(-1), { actionId, reviewLink: key });
+  }
+  assert.ok(page.root.find((node) => node.attributes.get("aria-label") === `Copy ${step.account}`));
+  assert.deepEqual([page.approved(), page.cookies], [[], []]);
+
+  const action = solana("orca SOL->USDC");
+  await page.deliver({ ...shown, ...action, icons: { ...icons, Orca: "https://example.com/image.png" } });
+  assert.match(page.root.text, /You send 0\.001 SOL .*Through Orca on +Solana/);
+  const venue = page.root.find((node) => node.attributes.get("role") === "link" && node.text === "Orca");
+  assert.equal(venue?.querySelector("img"), null, "third-party marks stay out of the review");
+});
+
+test("an address links to its own network's explorer, and is short unless it could be someone else's", async () => {
+  const friend = `0x${"44".repeat(20)}`, logo = "/assets/logo.png";
+  const pays = (to: string) => ({ ...swap, to: USDC, data: `0xa9059cbb${word(to)}${word(5_000_000n)}` });
+  const icons = { USDC: logo, "USDC on Ethereum": logo, "ETH on Ethereum": logo, "ETH on Base": logo, Base: logo, Ethereum: logo, Wormhole: logo, fees: logo };
+  const drawn = async (message: object) => { const page = reviewPage(); await page.deliver(message); return page; };
+  const sent = (to: string, more: object = {}) => drawn({ ...shown, walletAction: { kind: "evm", data: pays(to) }, icons, ...more });
+  // Every link, by what it shows and the key it asks the app for.
+  const links = (page: ReturnType<typeof reviewPage>) => {
+    const found: [string, unknown][] = [];
+    page.root.find((node) => {
+      if (node.attributes.get("role") !== "link") return false;
+      node.listeners.get("click")!({ isTrusted: true });
+      found.push([node.text, page.answers.at(-1)!.reviewLink]);
+      return false;
+    });
+    return found;
+  };
+  const short = (page: ReturnType<typeof reviewPage>, address: string) =>
+    page.root.find((node) => node.tag === "code" && node.text === address)!.className === "one-line";
+
+  const other = await sent(friend);
+  assert.equal(short(other, friend), false, "a look-alike can share the short form");
+  assert.deepEqual(links(other).slice(0, 3), [["5 USDC", "USDC"], [friend, friend], ["Base", "Base"]]);
+  const bridge = `0x${"55".repeat(20)}`;
+  const bridged = await sent(friend, { review: { legs: [], accounts: [["Through", "Polymarket’s bridge · Address verified", bridge]], more: [], rows: [] } });
+  assert.equal(short(bridged, bridge), false, "a bridge is paid too");
+
+  const further = await sent(friend, { review: { legs: [["You receive", "4.9 USDC\nEthereum"]], accounts: [["Through", "Wormhole"]], more: [],
+    rows: [["Arrives at", "Your own account on Ethereum", FROM], ["Route", "Base → Wormhole → Ethereum"]] } });
+  assert.ok(short(further, FROM));
+  assert.deepEqual(links(further).slice(4), [["Wormhole", "Wormhole"], ["4.9 USDC", "USDC on Ethereum"], ["Ethereum", "Ethereum"],
+    ["Ethereum", "Ethereum"], [FROM, `${FROM} on Ethereum`], ["Base", "Base"], ["Wormhole", "Wormhole"], ["Ethereum", "Ethereum"]]);
+
+  const plan = await drawn({ ...withPlan([{ ...later, chain: 1, call: { ...pays(friend), to: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" } }], pays(friend)), icons });
+  const keys = links(plan).map(([, key]) => key);
+  for (const key of ["USDC on Ethereum", "ETH on Ethereum", "ETH on Base", `${friend} on Ethereum`, `${friend} on Base`]) assert.ok(keys.includes(key), key);
+  assert.ok(!keys.includes("USDC on Base"), "the app sent no link for it");
+  assert.ok(!keys.includes("fees"), "its tracker is of one network");
+
+  assert.deepEqual(links(await sent(friend, { icons: undefined })), [], "an older app opens none of these");
+});
+
+test("the same fee on consecutive Solana steps is shown once per step, without losing a different fee", async () => {
+  const { walletAction: _action, walletId: _wallet, ...only } = shown;
+  const step = (amount: string) => ({ ...solanaStep("orca SOL->USDC", 10_000_000n, 580_000n), told: { rows: [["Fees", amount]] } });
+  const first = "up to 0.000105 SOL";
+  const draw = async (second: string) => {
+    const page = reviewPage();
+    await page.deliver({ ...only, review: { more: [] }, plan: { steps: [step(first), step(second)] } });
+    return page.root.text;
+  };
+  const shared = await draw(first);
+  assert.ok(shared.includes("Fees per step " + first), shared);
+  assert.equal(shared.split(first).length, 2);
+  const different = await draw("up to 0.00011 SOL");
+  assert.ok(different.includes(first) && different.includes("up to 0.00011 SOL") && !different.includes("Fees per step"));
+});
+
 test("a Solana step still to be prepared is shown by its limits and goes on only within them", async () => {
   const from = shape("orca USDC->SOL").source, to = shape("transfer USDC").policy.recipient;
   for (const [label, most, least, lines] of [
@@ -582,7 +750,7 @@ test("a Solana step still to be prepared is shown by its limits and goes on only
     ["orca USDC->cbBTC", 499_800n, 588n, `You send 0.4998 USDC at most You receive 0.00000588 cbBTC or more`],
     ["kamino SOL deposit", 1_020_000n, 0n, `You lend 0.00102 SOL at most Held as kSOL, in your own account ${from} Through Kamino Lend on Solana`],
     ["jupiter SOL deposit", 1_020_000n, 0n, `You lend 0.00102 SOL at most Held as jlWSOL, in your own account ${from} Through Jupiter Lend on Solana`],
-    ["transfer USDC", 1_020_000n, 0n, `You send 1.02 USDC at most Paid to This account ${to}`],
+    ["transfer USDC", 1_020_000n, 0n, `You send 1.02 USDC at most Paid to This address ${to}`],
   ] as const) {
     const { text, refused, approved } = await solanaPlanned(solanaStep(label, most, least), solana(label));
     assert.ok(text.includes(lines), `${label}: ${text}`);
@@ -598,7 +766,7 @@ test("a Solana action is read before it is slid for, and one with a token this p
   for (const [label, lines] of [
     ["raydium USDC->RAY", `You send 0.5 USDC You receive 0.257017 RAY or more Paid to Your own account ${from} Through Raydium on Solana`],
     ["kamino SOL deposit", `You lend 0.001 SOL Held as kSOL, in your own account ${from} Through Kamino Lend on Solana`],
-    ["transfer USDC", `You send 1 USDC Paid to This account ${to}`],
+    ["transfer USDC", `You send 1 USDC Paid to This address ${to}`],
   ]) assert.ok((await drawn(label)).startsWith(lines), `${label}: ${await drawn(label)}`);
   const strange = await drawn("raydium USDC->RAY", (bytes) => {
     const raw = Buffer.from(bytes), ray = raw.indexOf(Buffer.from(mint("RAY"), "hex"));
@@ -628,7 +796,7 @@ test("every Solana action Softfork builds is read, and any other is refused", as
     ["raydium add_liquidity", `Add RAY and USDC on Raydium | You send 1 RAY at most | You send 2.02 USDC at most | Pool takes 1.98 USDC at least | Held as The pool's own token, in your own account ${mine("raydium add_liquidity")} | Through Raydium on Solana`],
     ["raydium remove_liquidity", `Withdraw RAY and USDC from Raydium | You receive 9.9 RAY or more | You receive 19.8 USDC or more | You return 1 of the pool's own token | ${own("raydium remove_liquidity")} | Through Raydium on Solana`],
   ]) assert.equal(await say(label), said);
-  assert.match(await say("mayan"), /^Send USDC to Hyperliquid \| You send 20 USDC \| Arrives 19\.544616 USDC or more, on Hyperliquid \| Paid to This account on Hyperliquid 0x99a5f7202c4983a6f0ca9d8f0526fcd9d2be9e1d \| If not delivered It comes back to you after .+, less [\d.]+ USDC at most \| Through Mayan on Solana$/);
+  assert.match(await say("mayan"), /^Send USDC to Hyperliquid \| You send 20 USDC \| Arrives 19\.544616 USDC or more, on Hyperliquid \| Paid to This address on Hyperliquid 0x99a5f7202c4983a6f0ca9d8f0526fcd9d2be9e1d \| If not delivered It comes back to you after .+, less [\d.]+ USDC at most \| Through Mayan on Solana$/);
 
   const other = new PublicKey(Buffer.alloc(32, 7)), refused = /could not read this transaction/;
   for (const [label, change, reason, why] of [
@@ -692,7 +860,7 @@ test("what a transfer brings elsewhere stays with Softfork's word for it, and wh
   const review = { legs: [["You send", "1 USDC"], ["You receive at least", "0.0001 BTC"]], rows: [["Minimum received", "0.0001 BTC"], ["To", "0x1"]], more: [] };
   const page = reviewPage();
   await page.deliver({ ...shown, ...solana("transfer USDC"), review });
-  assert.match(page.root.text, /^You send 1 USDC Paid to This account .* Worked out by Softfork You receive at least 0\.0001 BTC Minimum received 0\.0001 BTC Slide/);
+  assert.match(page.root.text, /^You send 1 USDC Paid to This address .* Worked out by Softfork You receive at least 0\.0001 BTC Minimum received 0\.0001 BTC Slide/);
 });
 
 test("a Solana step outside its limits gets no approval", async () => {
@@ -845,7 +1013,7 @@ test("a plan's lines are this page's own, with a permission shown beside the act
   await linked.deliver({ ...withPlan([supply], allow(USDC, 100_000_000n)), icons: { USDC: "/assets/usdc.png", "Aave v3 on Base": "/assets/aave.png" } });
   const spender = linked.root.querySelector("ol")!.find((item) => item.attributes.get("role") === "link")!;
   assert.equal(spender.querySelector("code")?.text, market);
-  assert.equal(spender.attributes.get("aria-label"), `View contract ${market} on the block explorer`);
+  assert.equal(spender.attributes.get("aria-label"), `View ${market} on the block explorer`);
   const visit = spender.listeners.get("click")!;
   visit({ isTrusted: false });
   assert.ok(linked.answers.every((message) => !message.reviewLink));
@@ -888,6 +1056,8 @@ test("a plan's lines are this page's own, with a permission shown beside the act
   const page = reviewPage();
   await page.deliver({ ...only, plan: { steps: [revoke(USDC), revoke(unlisted)] } });
   assert.match(page.root.text, new RegExp(`Step 1 Take back Aave v3's permission for USDC New permission None: 0 USDC Permission for Aave v3 ${market} .*Step 2 .*None, for this token ${unlisted}.*Asks 2 times in all`));
+  const heading = (text: string) => page.root.find((node) => node.className === "step" && node.text.startsWith(text));
+  assert.ok(heading("Step 1 Take back") && heading("Step 2 "), "each step's row is a heading");
   page.slide();
   assert.deepEqual([page.approved().length, page.cookies.filter((cookie) => cookie.includes("walletApproval"))], [1, []], "no action to approve yet");
 

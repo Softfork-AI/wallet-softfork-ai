@@ -2,59 +2,68 @@
 :root { color-scheme: dark; scrollbar-width: thin; scroll-padding-block: 4px 64px; }
 * { box-sizing: border-box; }
 body { margin: 0; background: transparent; color: #eef3fb; font: 13px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
-main { display: grid; gap: 12px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 main[hidden] { display: none; }
 p, dl, dd { margin: 0; }
 .lines { border: 1px solid #1e2940; border-radius: 12px; background: #0a1020; }
-.lines > div { display: grid; grid-template-columns: minmax(84px, 32%) minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 14px; }
+/* Every row: its name on the left and what it says on the right, on the next line when both do not fit. */
+.lines > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 8px 12px; }
 .lines > div + div { border-top: 1px solid #1e2940; }
+.lines > div:has(> dd > .address:first-child) { align-items: center; }
 .lines dt { color: #8e9bb3; }
-.lines dd { font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.lines dd { display: contents; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; text-align: right; text-wrap: balance; }
+.lines dd > * { margin-left: auto; }
+.lines dd > small, .lines dd > * + .address { flex: 1 0 100%; }
+/* An address alone takes what its row has left, whichever form that shows. */
+.lines dd > .address:first-child { flex: 1 0 120px; }
 .lines small { display: block; color: #aab6ca; font-size: 12px; font-weight: 400; }
-.lines .linked { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 2px 10px; padding-block: 7px; }
-.linked dd { display: contents; text-align: right; }
-.linked .address, .linked small { grid-column: 1 / -1; text-align: right; }
-.linked .address { justify-content: flex-end; }
-.address { display: flex; align-items: center; gap: 4px; min-width: 0; direction: ltr; }
+.address { display: flex; align-items: center; justify-content: flex-end; min-width: 0; direction: ltr; }
 .address code, .show-address { min-width: 0; font: 11.5px/1.5 ui-monospace, Menlo, monospace; letter-spacing: -0.02em; color: #aab6ca; }
 .address code { user-select: all; }
 .address .one-line { white-space: nowrap; overflow: hidden; }
 .address button { padding: 0; border: 0; border-radius: 5px; background: none; color: #aab6ca; cursor: pointer; }
-.show-address { text-decoration: underline dotted #586a83; text-underline-offset: 3px; }
+.show-address { white-space: nowrap; text-decoration: underline dotted #586a83; text-underline-offset: 3px; }
 .copy-address { flex: 0 0 24px; height: 24px; position: relative; }
 .copy-address:empty::before, .copy-address:empty::after { content: ""; position: absolute; width: 9px; height: 9px; border: 1.4px solid; border-radius: 3px; left: 9px; top: 9px; }
 .copy-address:empty::before { left: 5px; top: 5px; clip-path: polygon(0 0,100% 0,100% 25%,25% 25%,25% 100%,0 100%); }
 .address .copy-address:not(:empty) { color: #43d6a1; font-size: 15px; }
 .address .copy-address[title="Copy failed"] { color: #ff9a9a; }
 .address button:hover { color: #93ebe8; }
-.review-link { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; overflow-wrap: anywhere; }
-.linked .review-link { justify-self: end; max-width: 100%; text-align: right; }
-.address .review-link { min-width: 24px; min-height: 24px; gap: 2px; }
-.address .review-link::after { width: 24px; flex: none; color: #94bcff; text-align: center; font-size: 15px; }
+.review-link { padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; overflow-wrap: anywhere; text-wrap: wrap; }
+.review-link::after { content: "\a0↗"; color: #8e9bb3; line-height: 1; }
+.lines img { width: 19px; height: 19px; margin: -3px 6px -3px 0; object-fit: contain; vertical-align: middle; }
+.review-link img { border-radius: 50%; }
+.route { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 8px; }
+.route > span + span { white-space: nowrap; }
+.route i { margin-right: 3px; color: #aab6ca; font-style: normal; font-weight: 400; }
+.address .review-link { display: flex; align-items: center; min-width: 20px; min-height: 24px; justify-content: flex-end; }
+.address .review-link::after { flex: none; }
 .address .review-link:hover code { color: inherit; }
-.review-link img { width: 19px; height: 19px; object-fit: contain; flex-shrink: 0; }
-.linked:not(:has(.address)) img { border-radius: 50%; }
-.review-link span { text-wrap: balance; }
-.review-link::after { content: "↗"; color: #8e9bb3; font-size: 13px; line-height: 1; }
 .review-link:hover, .review-link:hover::after { color: #93ebe8; }
-.review-link:focus-visible, .address button:focus-visible { outline: 2px solid #93ebe8; outline-offset: 2px; }
-.lines .prompts { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 9px; }
+.review-link:focus-visible, .address button:focus-visible, summary:focus-visible, .slide-knob:focus-visible { outline: 2px solid #7086a6; outline-offset: 2px; }
+.lines .prompts { display: grid; gap: 6px; padding-block: 9px; }
 .prompts dt { font-size: 12px; }
-.prompts ol { margin: 0; padding: 0; }
+.prompts ol { margin: 0; padding: 0; text-align: left; text-wrap: wrap; }
+.prompts .address { justify-content: flex-start; }
 .prompts li { position: relative; padding-left: 26px; }
 .prompts li::marker { content: ""; }
 .prompts li::before { content: counter(list-item); position: absolute; left: 0; top: 1px; width: 18px; border-radius: 50%; text-align: center; font-size: 11px; line-height: 18px; color: #93ebe8; background: #153139; }
 .prompts li:not(:last-child) { padding-bottom: 6px; }
 .prompts li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 22px; bottom: 2px; width: 1px; background: #28444f; }
 @media (max-width: 316px) {
-  .lines .linked, .lines .prompts { padding-inline: 10px; }
-  .linked dt, .review-link { font-size: 12px; }
-  .review-link { gap: 5px; }
+  .lines > div { padding-inline: 10px; }
+  .lines { font-size: 12px; }
 }
 .read { color: #43d6a1; font-size: 12px; }
 .told { margin-bottom: -6px; color: #8e9bb3; font-size: 12px; }
 .told + .lines, details .lines { border-style: dashed; background: none; }
 .told + .lines dd, details .lines dd { color: #cbd7e7; font-weight: 400; }
+/* A plan's steps, each a heading over its own rows. */
+.lines > .step { padding-block: 10px; background: #16223a; }
+.lines > .step:first-child { border-radius: 11px 11px 0 0; }
+.lines .step dt { color: #93ebe8; font-weight: 600; }
+.lines .step dd { font-size: 14px; font-weight: 650; text-align: left; }
+.lines .step dd > * { margin-left: 0; }
 .notice { padding: 10px 14px; border: 1px solid #6a5331; border-radius: 12px; background: #29231c; color: #f1d9ac; }
 .unread { color: #f1d9ac; }
 summary { width: fit-content; color: #aab6ca; cursor: pointer; }
@@ -63,16 +72,17 @@ summary span { float: right; color: #dce5f4; font-variant-numeric: tabular-nums;
 summary:has(span)::after { content: ""; display: block; clear: both; }
 details .told { margin: 8px 0 -4px; }
 details .lines { margin-top: 10px; }
-summary:focus-visible { outline: 2px solid #12d8f5; outline-offset: 2px; }
 
 /* The slide, as the app draws its own (App.css, "Slide to approve"). */
 .slide { position: sticky; bottom: 0; height: 52px; border-radius: 14px; background: linear-gradient(105deg, #102d39, #132634 65%); box-shadow: inset 0 0 0 1px #4ba0ae4f, 0 0 0 8px #111a2a; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
 .slide-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px 0 52px; color: #c9f7fc; font-size: 12px; font-weight: 600; text-align: center; pointer-events: none; }
 .slide-text { white-space: nowrap; font-size: 14px; font-weight: 500; color: transparent; background: linear-gradient(90deg, #7fb3bd 40%, #f2fdff 50%, #7fb3bd 60%) 0 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; animation: shine 2.6s linear infinite; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Keep the slider below the payout and refund terms even in a short review frame. */
+.bitcoin-swap .slide { position: relative; }
+.bitcoin-swap .lines > div { padding-block: 5px; }
 .slide-knob { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: #e5f7fa; color: #03101a; box-shadow: 0 1px 3px rgba(3, 16, 26, 0.25); cursor: grab; touch-action: none; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .dragging .slide-knob { transition: none; cursor: grabbing; }
-.slide-knob:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .slide-knob img { width: 26px; height: 26px; border-radius: 7px; object-fit: contain; pointer-events: none; }
 .slide.locked { filter: saturate(0.6) brightness(0.95); }
 .locked .slide-knob { cursor: wait; }

@@ -51,15 +51,17 @@ async function signWithWalletConnect() {
     if (signature?.length !== 64) throw new Error("The wallet did not report the signature of the transaction it sent. Return to Softfork; it checks whether it landed.");
     return { publicKey: current.session.expectedAddress, signature: base58(signature), walletId: connection.walletId, submissionAttempted: true, sentBy: walletConnectName(connection.wcSession.peer?.metadata) };
   }
+  const transaction = pricedTransaction(fromBase64(current.session.messageBase64));
   const reply = await walletConnectSign(connection, "solana", {
-    method: "solana_signTransaction", params: { transaction: current.session.messageBase64, pubkey: current.session.expectedAddress },
+    method: "solana_signTransaction", params: { transaction: toBase64(transaction), pubkey: current.session.expectedAddress },
   });
-  return { publicKey: current.session.expectedAddress, signedTransaction: walletConnectSigned(fromBase64(current.session.messageBase64), reply), walletId: connection.walletId };
+  return { publicKey: current.session.expectedAddress, signedTransaction: walletConnectSigned(transaction, reply), walletId: connection.walletId };
 }
 
-// Solflare can fill in a price above the reviewed cap. Offer 10,000 micro-lamports per
-// unit (at most 14,000 lamports). Rust still checks the fee and every signed instruction.
-function solflareTransaction(unsigned: Uint8Array) {
+// A wallet adds its own price to a transaction without one, and it can be above the reviewed cap.
+// Offer 10,000 micro-lamports per unit (at most 14,000 lamports). Rust still checks the fee and
+// every signed instruction.
+function pricedTransaction(unsigned: Uint8Array) {
   const message = transactionMessage(unsigned);
   // Reviewed legacy messages have one signer and single-byte key and instruction counts.
   const keys = message[3], keysEnd = 4 + 32 * keys;
@@ -88,7 +90,7 @@ async function signWithSolflare(unsigned: Uint8Array, address: string) {
   if (!provider?.isSolflare || typeof provider.request !== "function" || publicKeyText(provider.publicKey) !== address) {
     throw new Error("Select the reviewed account in the Solflare extension and try again.");
   }
-  const transaction = solflareTransaction(unsigned);
+  const transaction = pricedTransaction(unsigned);
   const reply = await requestWalletSigning(provider, {
     chain: "solana", method: "request", args: [{ method: "signTransaction", params: { message: base58(transactionMessage(transaction)) } }],
   });
@@ -125,7 +127,7 @@ async function signWithStandard(walletIdWanted: string) {
   }
   if (walletIdWanted === "solflare") return signWithSolflare(bytes, account.address);
   const [signed] = await requestWalletSigning(item.solana.features["solana:signTransaction"], {
-    chain: "solana", method: "signTransaction", args: [{ transaction: bytes, account, chain: "solana:mainnet" }],
+    chain: "solana", method: "signTransaction", args: [{ transaction: pricedTransaction(bytes), account, chain: "solana:mainnet" }],
   });
   if (!signed || !signed.signedTransaction) throw new Error(`${item.name} returned an unsupported signed transaction.`);
   return { publicKey: account.address, signedTransaction: toBase64(new Uint8Array(signed.signedTransaction)), walletId: walletId(item) };
@@ -184,7 +186,7 @@ export async function signWithPhantom() {
     }
 
     const signed = await withPhantomReminder("phantom", requestWalletSigning(provider, {
-      chain: "solana", method: "request", args: [{ method: "signTransaction", params: { message: current.session.message } }],
+      chain: "solana", method: "request", args: [{ method: "signTransaction", params: { message: base58(pricedTransaction(fromBase64(current.session.messageBase64))) } }],
     }));
     if (!signed || typeof signed.serialize !== "function") {
       throw new Error("Phantom returned an unsupported signed transaction.");

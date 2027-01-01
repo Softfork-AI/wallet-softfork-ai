@@ -64,7 +64,7 @@ export async function submitAlephium() {
     const signed = [];
     for (const { unsignedTx, txId, fromGroup, toGroup } of transactions) {
         const step = signed.length + 1, total = transactions.length;
-        showLines([["Transaction ID", txId]]);
+        showLines([["Transaction ID", txId], ["Network", "Alephium"]], "Alephium");
         await waitForAlephiumFocus();
         await checkAccount();
         if (!document.hasFocus())
@@ -99,7 +99,7 @@ export async function submitAlephium() {
         catch (error) {
             if (!current.sendAttempted)
                 throw error;
-            showLines(signed.slice(0, i + 1).map(({ txId }, index) => [index < i ? `Funding ${index + 1}` : "Check status", txId]));
+            showLines(signed.slice(0, i + 1).map(({ txId }, index) => [index < i ? `Funding ${index + 1}` : "Check status", txId]), "Alephium");
             if (!i)
                 throw new Error(`Alephium may have received this transaction. Check the ID before retrying. Expected ID ${txId}.`);
             throw new Error(`Alephium accepted funding and fees may apply. Check these transaction IDs before retrying. Last funding ID ${signed[i - 1].txId}.`);

@@ -6,7 +6,7 @@ pub const BUYS: u32 = 33; // the account, the most it pays, the least it gets, a
 pub const SELLS: u32 = 34; // the same
 pub const OPENS: u32 = 35; // the account
 pub const WITHDRAWS: u32 = 36; // the account, who is paid, amount
-pub const COLLECTS: u32 = 37; // the account, the market
+pub const COLLECTS: u32 = 37; // the account, the market, any operator the Safe approves
 
 /// Polymarket's dollar, and the contracts that hold the shares of its older and its newer markets.
 const DOLLAR: Word = address("c011a7e12a19f7b1f670d46f03b03f3342e82dfb");
@@ -20,6 +20,7 @@ const MANY_ADAPTER: Word = address("d91e80cf2e7be2e162c6513ced06f1dd0da35296");
 /// What pays out a settled market: two for older ones, and one for newer ones.
 const COLLECTORS: [Word; 2] = [address("ada100db00ca00073811820692005400218fce1f"), address("ada2005600dec949baf300f4c6120000bdb6eaab")];
 const ROUTER: Word = address("12121212006e4cd160d18e3f00711da5c3372600");
+const MULTISEND: Word = address("a238cbeb142c10ef7ad8442c6d1f9e89e07e7761");
 
 const ALL: Word = [0xff; 32];
 const ONE: Word = number(1);
@@ -42,7 +43,7 @@ type Read = (u32, [Word; 8]);
 
 /// `now` is in seconds.
 pub fn read(text: &[u8], now: u32) -> Option<Read> {
-    order(&mut Bytes(text)).or_else(|| calls(&mut Bytes(text), now))
+    order(&mut Bytes(text)).or_else(|| calls(&mut Bytes(text), now)).or_else(|| safe(&mut Bytes(text)))
 }
 
 fn order(text: &mut Bytes) -> Option<Read> {
@@ -136,15 +137,26 @@ fn until(text: &mut Bytes, now: u32) -> Option<()> {
 
 fn call(text: &mut Bytes) -> Option<(u32, [Word; 2])> {
     text.known(b"{\"data\":\"0x")?;
-    let function = text.take(8)?;
-    let (mut words, mut count) = ([NONE; 7], 0);
-    while !text.next(b"\"") {
-        *words.get_mut(count)? = text.hex(64)?;
-        count += 1;
-    }
-    text.known(b",\"target\":\"0x")?;
+    let data = text.run(8 + 7 * 64, u8::is_ascii_hexdigit)?;
+    text.known(b"\",\"target\":\"0x")?;
     let target = text.hex(40)?;
     text.known(b"\",\"value\":\"0\"}")?;
+    let (kind, facts) = call_data(target, data)?;
+    Some((kind, match kind {
+        OPENS => [NONE; 2],
+        COLLECTS => [facts[0], NONE],
+        _ => facts,
+    }))
+}
+
+fn call_data(target: Word, data: &[u8]) -> Option<(u32, [Word; 2])> {
+    let mut data = Bytes(data);
+    let function = data.take(8)?;
+    let (mut words, mut count) = ([NONE; 7], 0);
+    while !data.0.is_empty() {
+        *words.get_mut(count)? = data.hex(64)?;
+        count += 1;
+    }
     does(function, target, &words[..count])
 }
 
@@ -153,21 +165,121 @@ fn does(function: &[u8], target: Word, words: &[Word]) -> Option<(u32, [Word; 2]
     Some(match (function, target, words) {
         // approve(address,uint256) and setApprovalForAll(address,bool), as polymarket.com has a new account give them.
         (b"095ea7b3", DOLLAR, [STANDARD | MANY | MANY_ADAPTER | NEWER, ALL]) => (OPENS, [NONE; 2]),
-        (b"a22cb465", OLDER_SHARES, [spender, ONE]) if matches!(*spender, STANDARD | MANY | MANY_ADAPTER) || COLLECTORS.contains(spender) => (OPENS, [NONE; 2]),
-        (b"a22cb465", NEWER_SHARES, [NEWER | ROUTER, ONE]) => (OPENS, [NONE; 2]),
+        (b"a22cb465", OLDER_SHARES, [spender, ONE]) if matches!(*spender, STANDARD | MANY | MANY_ADAPTER) || COLLECTORS.contains(spender) => (OPENS, [*spender, NONE]),
+        (b"a22cb465", NEWER_SHARES, [spender @ (NEWER | ROUTER), ONE]) => (OPENS, [*spender, NONE]),
         // transfer(address,uint256)
         (b"a9059cbb", DOLLAR, [to, amount]) if to[..12] == NONE[..12] && *to != NONE && *amount != NONE => (WITHDRAWS, [*to, *amount]),
         // redeemPositions(address,bytes32,bytes32,uint256[]) for both outcomes, and redeem(bytes31,uint256,uint256) for one.
         // Each pays the account that calls it.
         (b"01b7037c", _, [DOLLAR, NONE, market, FOUR_WORDS, TWO, ONE, TWO]) if COLLECTORS.contains(&target) => (COLLECTS, [*market, NONE]),
-        (b"d217a3cc", ROUTER, [market, NONE | ONE, _]) => (COLLECTS, [*market, NONE]),
+        (b"d217a3cc", ROUTER, [market, side @ (NONE | ONE), amount]) if market[31] == 0 && *amount != NONE => (COLLECTS, [*market, *side]),
         _ => return None,
     })
+}
+
+const SAFE_END: &[u8] = concat!(r#"","value":"0"},"primaryType":"SafeTx","types":{"EIP712Domain":"#, fields!("chainId" "uint256", "verifyingContract" "address"),
+    r#","SafeTx":"#, fields!("to" "address", "value" "uint256", "data" "bytes", "operation" "uint8", "safeTxGas" "uint256", "baseGas" "uint256",
+        "gasPrice" "uint256", "gasToken" "address", "refundReceiver" "address", "nonce" "uint256"), "}}").as_bytes();
+
+// A legacy Safe signs one Polygon call with no fee or refund. Unlike a DepositWallet batch,
+// the signature has no deadline. The wallet page shows this before asking for it.
+fn safe(text: &mut Bytes) -> Option<Read> {
+    text.known(br#"{"domain":{"chainId":137,"verifyingContract":"0x"#)?;
+    let account = text.hex(40)?;
+    text.known(br#""},"message":{"baseGas":"0","data":"0x"#)?;
+    // At most an approval and two redeems (523 bytes packed, padded to 544).
+    let data = text.run(2 * (4 + 64 + 544), u8::is_ascii_hexdigit)?;
+    text.known(br#"","gasPrice":"0","gasToken":"0x0000000000000000000000000000000000000000","nonce":""#)?;
+    text.whole()?;
+    text.known(br#"","operation":""#)?;
+    let operation = text.take(1)?;
+    text.known(br#"","refundReceiver":"0x0000000000000000000000000000000000000000","safeTxGas":"0","to":"0x"#)?;
+    let target = text.hex(40)?;
+    (text.0 == SAFE_END).then_some(())?;
+    let (kind, [one, other]) = match (operation, target) {
+        (b"0", _) => match call_data(target, data)? {
+            (WITHDRAWS, payment) => (WITHDRAWS, payment),
+            (COLLECTS, [market, _]) => (COLLECTS, [market, NONE]),
+            _ => return None,
+        },
+        (b"1", MULTISEND) => (COLLECTS, safe_claim(&mut Bytes(data))?),
+        _ => return None,
+    };
+    Some((kind, [account, one, other, NONE, NONE, NONE, NONE, NONE]))
+}
+
+// Byte lengths in multiSend(bytes), bounded before converting to hex digit counts.
+fn length(text: &mut Bytes) -> Option<usize> {
+    let word = text.hex(64)?;
+    (word[..30] == NONE[..30]).then_some(usize::from(u16::from_be_bytes([word[30], word[31]])))
+}
+
+type Packed = (Word, u32, [Word; 2]);
+
+fn packed(text: &mut Bytes) -> Option<Packed> {
+    text.known(b"00")?; // CALL, never delegatecall
+    let target = text.hex(40)?;
+    zero(text)?;
+    let size = length(text)?;
+    let (kind, facts) = call_data(target, text.take(2 * size)?)?;
+    Some((target, kind, facts))
+}
+
+// The only delegatecall is to the fixed MultiSend contract. It may grant the redeeming
+// operator permission on its own shares and redeem one market, once per outcome.
+fn safe_claim(data: &mut Bytes) -> Option<[Word; 2]> {
+    data.known(b"8d80ff0a")?;
+    (data.hex(64)? == number(32)).then_some(())?;
+    let size = length(data)?;
+    let mut calls = Bytes(data.take(2 * size)?);
+    (data.0.len() == 2 * (size.next_multiple_of(32) - size) && data.0.iter().all(|b| *b == b'0')).then_some(())?;
+    let first = packed(&mut calls)?;
+    let second = packed(&mut calls)?;
+    let third = if calls.0.is_empty() { None } else { Some(packed(&mut calls)?) };
+    calls.0.is_empty().then_some(())?;
+    redeems(first, second, third)
+}
+
+fn redeems(first: Packed, second: Packed, third: Option<Packed>) -> Option<[Word; 2]> {
+    let (target, COLLECTS, [market, outcome]) = second else { return None };
+    let (operator, other) = match first {
+        (OLDER_SHARES, OPENS, [spender, _]) if spender == target && COLLECTORS.contains(&target) => (spender, third),
+        (NEWER_SHARES, OPENS, [ROUTER, _]) if target == ROUTER => (ROUTER, third),
+        _ if third.is_none() => (NONE, Some(first)),
+        _ => return None,
+    };
+    if let Some(other) = other {
+        let (ROUTER, COLLECTS, [same, side]) = other else { return None };
+        (target == ROUTER && same == market && side != outcome).then_some(())?;
+    }
+    Some([market, operator])
 }
 
 #[cfg(kani)]
 mod proofs {
     use super::{super::message::any, *};
+
+    #[kani::proof]
+    #[kani::unwind(34)]
+    fn safe_batches_redeem_one_market_and_only_approve_its_operator() {
+        let (first, second, third): (Packed, Packed, Option<Packed>) = kani::any();
+        let read = redeems(first, second, third);
+        if let Some([market, operator]) = read {
+            assert!(second.1 == COLLECTS && second.2[0] == market);
+            if operator == NONE {
+                assert!(third.is_none() && first.1 == COLLECTS);
+            } else {
+                assert!(first.1 == OPENS && first.2[0] == operator && second.0 == operator);
+                assert!(if operator == ROUTER { first.0 == NEWER_SHARES }
+                    else { first.0 == OLDER_SHARES && COLLECTORS.contains(&operator) });
+            }
+            if let Some((target, kind, [same, outcome])) = third.or_else(|| (operator == NONE).then_some(first)) {
+                assert!(kind == COLLECTS && target == ROUTER && second.0 == ROUTER && same == market && outcome != second.2[1]);
+            }
+        }
+        kani::cover!(read.is_some_and(|[_, operator]| operator != NONE), "an approval and a redemption are accepted");
+        kani::cover!(read.is_some_and(|[_, operator]| operator == NONE), "both outcomes are accepted without a new approval");
+    }
 
     /// An account's calls can do three things: let Polymarket's own contracts trade and collect, pay
     /// dollars to the address told, or collect the market told.
@@ -179,14 +291,15 @@ mod proofs {
         let read = does(&function, target, &words[..count]);
         const OWN: [Word; 7] = [STANDARD, MANY, NEWER, MANY_ADAPTER, COLLECTORS[0], COLLECTORS[1], ROUTER];
         match read {
-            Some((OPENS, _)) => assert!(count == 2 && OWN.contains(&words[0]) && (target == DOLLAR && function == *b"095ea7b3"
-                || (target == OLDER_SHARES || target == NEWER_SHARES) && function == *b"a22cb465")),
+            Some((OPENS, [operator, _])) => assert!(count == 2 && OWN.contains(&words[0]) && (target == DOLLAR && function == *b"095ea7b3"
+                || (target == OLDER_SHARES || target == NEWER_SHARES) && function == *b"a22cb465" && operator == words[0] && words[1] == ONE)),
             Some((WITHDRAWS, [to, amount])) => {
                 assert!(count == 2 && target == DOLLAR && function == *b"a9059cbb" && to == words[0] && amount == words[1]);
                 // The wallet compares the last 20 bytes to the bridge address. No other bits may be set.
                 assert!(to[..12] == [0; 12] && to[12..] != [0; 20] && amount != NONE);
             }
-            Some((COLLECTS, [market, _])) => assert!(if function == *b"d217a3cc" { target == ROUTER && market == words[0] }
+            Some((COLLECTS, [market, side])) => assert!(if function == *b"d217a3cc" {
+                count == 3 && target == ROUTER && market == words[0] && market[31] == 0 && side == words[1] && (side == NONE || side == ONE) && words[2] != NONE }
                 else { function == *b"01b7037c" && COLLECTORS.contains(&target) && words[0] == DOLLAR && market == words[2] }),
             Some(_) => unreachable!(),
             None => {}

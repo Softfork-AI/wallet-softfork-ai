@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInContext } from "node:vm";
-import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
+import { ComputeBudgetProgram, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import bs58 from "bs58";
 import { SOLANA_GENESIS, WALLET, approveTestRequest, evmTransaction, phantomPeer, tradingKeyMessage, walletConnectWindow, walletWindow, wcEvm, wcKeypair, wcSession, wcSolana } from "./window.ts";
 
@@ -74,6 +74,8 @@ test("WalletConnect writes a signature-only reply into the staged transaction's 
   const transaction = new Transaction({ feePayer: wcKeypair.publicKey, recentBlockhash: bs58.encode(new Uint8Array(32).fill(99)) })
     .add(SystemProgram.transfer({ fromPubkey: wcKeypair.publicKey, toPubkey: new PublicKey(new Uint8Array(32).fill(2)), lamports: 1000 }));
   const staged = Buffer.from(transaction.serialize({ requireAllSignatures: false })).toString("base64");
+  transaction.instructions.unshift(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }));
+  const priced = Buffer.from(transaction.serialize({ requireAllSignatures: false })).toString("base64");
   transaction.sign(wcKeypair);
   const signed = Buffer.from(transaction.serialize()).toString("base64");
   const signature = bs58.encode(transaction.signature!);
@@ -83,7 +85,7 @@ test("WalletConnect writes a signature-only reply into the staged transaction's 
     context.request = { kind: "sign", walletId: await phantomId(), expectedAddress: wcSolana, messageBase64: staged };
     runInContext("current.session = request", context);
     assert.deepEqual(JSON.parse(JSON.stringify(await runInContext("signWithWalletConnect()", context))), { publicKey: wcSolana, signedTransaction: expected, walletId: await phantomId() });
-    assert.deepEqual(calls.request, [{ topic: "legacy", chainId: SOLANA_LEGACY, expiry: 300, request: { method: "solana_signTransaction", params: { transaction: staged, pubkey: wcSolana } } }]);
+    assert.deepEqual(calls.request, [{ topic: "legacy", chainId: SOLANA_LEGACY, expiry: 300, request: { method: "solana_signTransaction", params: { transaction: priced, pubkey: wcSolana } } }]);
   }
   for (const bad of [{}, { signature: "not base58 0OIl" }, { signature: bs58.encode(new Uint8Array(63)) }]) {
     const { context, phantomId } = walletConnectWindow([legacyOnly], { replies: { solana_signTransaction: bad } });

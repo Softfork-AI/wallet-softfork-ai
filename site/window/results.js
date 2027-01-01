@@ -157,6 +157,8 @@ export async function postResult(result, delivery = { token: current.resultToken
     try {
         const response = await fetch(`${BASE}/result`, {
             method: "POST", cache: "no-store", redirect: "error",
+            // Let the small EVM hash reach the journal even if the wallet tab closes during delivery.
+            keepalive: Boolean(result.txHash),
             headers: { "Authorization": `Bearer ${delivery.token}`, "Content-Type": "application/json", "X-Softfork-Route": delivery.route },
             body: JSON.stringify(result),
         }).catch(() => {

@@ -1,17 +1,19 @@
 // Ethereum, Base and BNB Chain transactions, which the wallet itself sends.
 import { current } from "./current.js";
 import { EVM_WALLET_ALLOWANCE_SHORT, evmWalletRefusal } from "./errors.js";
-import { footer, setState, showSummary, title, TITLES, walletNote } from "./page.js";
+import { byId, card, EXPLORERS, footer, setState, showSummary, status, title, TITLES, walletNote } from "./page.js";
 import { postResult } from "./results.js";
 import { requirePolymarketOpen } from "./venues.js";
 import { isWalletConnect, WALLETCONNECT_CHAINS, walletConnectFor, walletConnectName, walletConnectSign } from "./walletconnect.js";
 import { discoverWallets, requestWalletSigning, walletId } from "./wallets.js";
-export async function evmAccounts(provider, chooseAccounts = false) {
+export async function evmAccounts(provider, chooseAccounts = false, named) {
     let method = "eth_requestAccounts";
     if (chooseAccounts) {
         // MetaMask can reuse the previous grant without opening its chooser on eth_requestAccounts.
         try {
-            await provider.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+            // MetaMask ticks a named account. Left unnamed, it offers only the ones it already shares.
+            const caveats = named && { caveats: [{ type: "restrictReturnedAccounts", value: [named] }] };
+            await provider.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: { ...caveats } }] });
             method = "eth_accounts";
         }
         catch (error) {
@@ -27,6 +29,28 @@ export async function evmAccounts(provider, chooseAccounts = false) {
     }
     return (Array.isArray(accounts) ? accounts : []).filter((address) => typeof address === "string");
 }
+/** The account the request was prepared for, as `item` writes it. MetaMask shares only the accounts the
+ * person ticked for this site before, so it is asked once to share this one too. */
+async function expectedAccount(item) {
+    const expected = current.session.expectedAddress.toLowerCase();
+    const short = `${expected.slice(0, 5)}…${expected.slice(-5)}`;
+    const offered = async (choose) => (await evmAccounts(item.evm, choose, expected)).find((address) => address.toLowerCase() === expected);
+    let address = await offered();
+    if (!address && walletId(item) === "metamask") {
+        setState("waiting", `Press Connect in MetaMask to share ${short} with Softfork…`);
+        try {
+            address = await offered(true);
+        }
+        catch (error) {
+            // MetaMask answers this for an account it does not hold.
+            if (error?.code !== -32603)
+                throw error;
+        }
+    }
+    if (!address)
+        throw new Error(`${item.name} is not sharing ${short}, the account this request was prepared for. Select it in the wallet and try again.`);
+    return address;
+}
 // The extension that holds the account an order was prepared for.
 export async function orderWallet() {
     const wallets = await discoverWallets();
@@ -34,24 +58,22 @@ export async function orderWallet() {
     if (!item)
         throw new Error("The wallet that holds this account was not found in this browser.");
     title.textContent = `Confirm with ${item.name}`;
-    const accounts = await evmAccounts(item.evm);
-    const address = accounts.find((candidate) => candidate.toLowerCase() === String(current.session.expectedAddress).toLowerCase());
-    if (!address)
-        throw new Error(`${item.name} is not offering the account this order was prepared for. Select it in the wallet and try again.`);
-    return { item, address };
+    title.dataset.wallet = walletId(item);
+    return { item, address: await expectedAccount(item) };
 }
 // Networks a wallet may not know until it is asked to add them.
 const ADDED_NETWORKS = {
     "0x89": { chainName: "Polygon", nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
-        rpcUrls: ["https://polygon-bor-rpc.publicnode.com"], blockExplorerUrls: ["https://polygonscan.com"] },
+        rpcUrls: ["https://polygon-bor-rpc.publicnode.com"], blockExplorerUrls: [EXPLORERS[137]] },
     "0x2105": { chainName: "Base", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-        rpcUrls: ["https://base-rpc.publicnode.com"], blockExplorerUrls: ["https://basescan.org"] },
+        rpcUrls: ["https://base-rpc.publicnode.com"], blockExplorerUrls: [EXPLORERS[8453]] },
     "0x38": { chainName: "BNB Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
-        rpcUrls: ["https://bsc-rpc.publicnode.com"], blockExplorerUrls: ["https://bscscan.com"] },
+        rpcUrls: ["https://bsc-rpc.publicnode.com"], blockExplorerUrls: [EXPLORERS[56]] },
 };
+const APPROVE = /^0x095ea7b3/i;
 export function evmConfirmation({ chainId, data }) {
     const network = chainId === 1 ? "Ethereum" : ADDED_NETWORKS[`0x${chainId.toString(16)}`].chainName;
-    const step = /^0x095ea7b3/i.test(data)
+    const step = APPROVE.test(data)
         ? data.endsWith("0".repeat(64)) ? "your allowance reset" : "your token approval"
         : "your transaction";
     return `Waiting for ${network} to confirm ${step}.`;
@@ -91,6 +113,13 @@ export async function submitEvmTransaction(checked) {
     if (current.session.fundsPolymarket)
         await requirePolymarketOpen();
     const approvedInput = checked && evmSigningTransaction(checked.data, checked.data.from);
+    const approval = APPROVE.test(transaction.data);
+    const following = !approval && Boolean(checked?.actionRef?.approvalActionId);
+    if (following || (approval && current.plan && !transaction.data.endsWith("0".repeat(64)))) {
+        byId("approval-progress").hidden = false;
+        byId("approval-step").ariaCurrent = following ? "false" : "step";
+        byId("action-step").ariaCurrent = following ? "step" : "false";
+    }
     if (isWalletConnect(current.session.walletId)) {
         // The request names its chain, so the wallet cannot be on another one.
         const connection = await walletConnectFor([`eip155:${transaction.chainId}`], "eth_sendTransaction");
@@ -103,10 +132,7 @@ export async function submitEvmTransaction(checked) {
         throw new Error("The EVM extension holding this account was not found in this browser.");
     const provider = item.evm;
     const chainHex = `0x${transaction.chainId.toString(16)}`;
-    const accounts = await evmAccounts(provider);
-    const address = accounts.find((candidate) => candidate.toLowerCase() === current.session.expectedAddress.toLowerCase());
-    if (!address)
-        throw new Error(`${item.name} is not offering the account this transaction was prepared for.`);
+    const address = await expectedAccount(item);
     if (String(await provider.request({ method: "eth_chainId" })).toLowerCase() !== chainHex) {
         await switchNetwork(provider, chainHex);
     }
@@ -127,9 +153,12 @@ export async function submitEvmTransaction(checked) {
         if (changed || currentChain !== chainHex || !Array.isArray(currentAccounts) || !currentAccounts.some((candidate) => typeof candidate === "string" && candidate.toLowerCase() === address.toLowerCase())) {
             throw new Error("The wallet changed accounts or networks. Prepare the action again.");
         }
-        await sendEvmTransaction(item.name, walletId(item), address, (params) => requestWalletSigning(provider, {
+        const track = approval && current.plan;
+        const hash = await sendEvmTransaction(item.name, walletId(item), address, (params) => requestWalletSigning(provider, {
             chain: "evm", method: "request", args: [{ method: "eth_sendTransaction", params }],
         }), approvedInput);
+        if (track)
+            void showApprovalDepth(provider, hash);
     }
     finally {
         if (typeof provider.removeListener === "function") {
@@ -137,6 +166,53 @@ export async function submitEvmTransaction(checked) {
             provider.removeListener("chainChanged", onChain);
         }
     }
+}
+// Display only. The server independently verifies the receipt and allowance before the next request.
+async function showApprovalDepth(provider, hash) {
+    const session = current.session;
+    const { chainId } = session.transaction;
+    // Count the inclusion block plus the subsequent blocks required by evm_rpc.rs.
+    const needed = 1 + (chainId === 1 ? 1 : chainId === 56 ? 3 : 10);
+    const depth = byId("approval-depth");
+    const meter = byId("approval-meter");
+    const waiting = () => current.session === session && card.dataset.state === "waiting";
+    const check = async () => {
+        if (!waiting())
+            return;
+        try {
+            if (Number(await provider.request({ method: "eth_chainId" })) !== chainId)
+                throw new Error();
+            const receipt = await provider.request({ method: "eth_getTransactionReceipt", params: [hash] });
+            let count = 0;
+            if (receipt !== null) {
+                if (receipt.transactionHash?.toLowerCase() !== hash.toLowerCase() || receipt.status !== "0x1"
+                    || !/^0x[0-9a-f]+$/i.test(receipt.blockNumber))
+                    throw new Error();
+                const block = Number(receipt.blockNumber);
+                const head = Number(await provider.request({ method: "eth_blockNumber" }));
+                if (!Number.isSafeInteger(block) || block < 1 || !Number.isSafeInteger(head) || head < block)
+                    throw new Error();
+                count = Math.min(needed, head - block + 1);
+            }
+            if (!waiting())
+                return;
+            depth.hidden = false;
+            meter.max = needed;
+            meter.value = count;
+            byId("approval-count").textContent = `${count} / ${needed}`;
+            if (count === needed) {
+                status.textContent = "Approval mined. Checking the next step…";
+                return;
+            }
+        }
+        catch {
+            if (!waiting())
+                return;
+            depth.hidden = true;
+        }
+        setTimeout(check, 3_000);
+    };
+    await check();
 }
 async function preflightEvmContinuation(provider, walletName, transaction) {
     const { from, to, data, value } = transaction;
@@ -199,9 +275,12 @@ async function sendEvmTransaction(walletName, signingWalletId, address, send, ap
     catch (_) {
         throw new Error("This browser cannot save wallet results. Enable local site storage before submitting this transaction.");
     }
-    walletNote.textContent = "Review the destination, amount, network fee and token allowance in your wallet. Confirming submits this transaction to the selected network.";
-    setState("waiting", `Review the transaction in ${walletName}…`);
-    footer.hidden = walletNote.hidden = false;
+    const paired = !byId("approval-progress").hidden;
+    walletNote.textContent = paired ? "Check the amount, contract and network fee before signing."
+        : "Review the destination, amount, network fee and token allowance in your wallet. Confirming submits this transaction to the selected network.";
+    setState("waiting", paired ? `Waiting for your signature in ${walletName}…` : `Review the transaction in ${walletName}…`);
+    footer.hidden = paired;
+    walletNote.hidden = false;
     let txHash;
     try {
         current.sendAttempted = true;
@@ -212,7 +291,13 @@ async function sendEvmTransaction(walletName, signingWalletId, address, send, ap
     }
     if (typeof txHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(txHash))
         throw new Error("The wallet did not return a valid transaction hash. Check wallet activity before retrying.");
+    if (current.plan && APPROVE.test(transaction.data)) {
+        const approvalReceipt = byId("approval-receipt");
+        approvalReceipt.href = `${EXPLORERS[transaction.chainId]}/tx/${txHash}`;
+        approvalReceipt.hidden = false;
+    }
     setState("waiting", "Sending the transaction hash to Softfork…");
     const message = await postResult({ ok: true, address: address.toLowerCase(), chainId: transaction.chainId, txHash: txHash.toLowerCase(), submissionAttempted: true, walletId: signingWalletId });
     setState("done", message || "Submitted. Return to Softfork; it checks the transaction on chain.");
+    return txHash;
 }

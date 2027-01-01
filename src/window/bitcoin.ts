@@ -1,8 +1,9 @@
 // Both wallets sign only. Softfork verifies and saves the signature before this window broadcasts.
 import { checkBitcoinRelease, checkSignedPsbt, readBitcoin } from "../bitcoin.ts";
+import { bitcoinReview } from "../wallet-review.ts";
 import { checkSessionExpiry, current } from "./current.ts";
 import { errorMessage } from "./errors.ts";
-import { connectOnClick, setState, showLines, showSummary, walletNote } from "./page.ts";
+import { connectOnClick, setState, showLines, showSummary, title, walletNote } from "./page.ts";
 import { postResult, type Result } from "./results.ts";
 import { postRelease } from "./venues.ts";
 import { bitcoinWallet, discoverWallets, type Extension, requestWalletSigning, walletId } from "./wallets.ts";
@@ -65,19 +66,17 @@ function checkedMetaMaskBitcoinAccounts(accounts: any, scan = false): BitcoinAcc
 
 export async function signBitcoin() {
   const session = current.session;
-  const { expectedAddress, publicKey, keyType, recipient, psbt, inputIndexes, walletId: selectedWallet } = session;
-  const { amount, change, fee, txid } = readBitcoin(session);
+  const { expectedAddress, publicKey, keyType, psbt, inputIndexes, walletId: selectedWallet } = session;
+  const { txid } = readBitcoin(session);
   const metamask = selectedWallet === "metamask";
   if (!metamask && selectedWallet !== "xverse") throw new Error("Choose MetaMask or Xverse for Bitcoin.");
   const name = metamask ? "MetaMask" : "Xverse";
-  showLines([["From", expectedAddress], ["To", recipient], ["Amount", `${amount} sats`],
-    ["Change", `${change} sats`], ["Network fee", `${fee} sats`]]);
-  walletNote.textContent = `Check the payment and fee in ${name}. Softfork verifies the signed transaction before sending it.`;
-  walletNote.hidden = false;
+  showLines(bitcoinReview(session).lines, "Bitcoin");
 
   const wallet = metamask ? (await discoverWallets()).find((item) => item.bitcoin && walletId(item) === selectedWallet)?.bitcoin
     : bitcoinWallet();
   if (!wallet || metamask && typeof wallet.client?.invokeMethod !== "function") {
+    title.textContent = `${name} unavailable`;
     throw new Error(`This browser did not find a version of ${name} that can sign the Bitcoin transaction.`);
   }
   if (metamask && !wallet.accounts?.length) await connectOnClick(name, () => bitcoinAccounts(wallet));
@@ -107,6 +106,8 @@ export async function signBitcoin() {
       }
     }
     await checkAccount();
+    walletNote.textContent = `Check the payment and fee in ${name}. Softfork verifies the signed transaction before sending it.`;
+    walletNote.hidden = false;
     setState("waiting", `Review the Bitcoin transfer in ${name}…`);
     // MetaMask's Sats Connect wrapper forces fill:true and would replace the approved inputs and fee.
     const signed = metamask ? await requestWalletSigning(wallet.client, {
@@ -123,6 +124,7 @@ export async function signBitcoin() {
     await releaseBitcoin({ ok: true, address: expectedAddress, publicKey, keyType, networkId: "mainnet",
       walletId: selectedWallet, signedPsbt }, txid);
   } finally {
+    walletNote.hidden = true;
     for (const remove of cleanup) remove();
   }
 }

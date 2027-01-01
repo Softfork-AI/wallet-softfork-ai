@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { canonical } from "../src/records.ts";
 import { keepsTo, limitsOf, readMessage, readWalletCall } from "../src/wallet-check.ts";
-import { hyperliquidMessage, POLYMARKET_ALLOWS, POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS, POLYMARKET_PAYS, polymarketCalls, polymarketOrder, tradingKeyMessage } from "./window.ts";
+import { hyperliquidMessage, POLYMARKET_ALLOWS, POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS, POLYMARKET_PAYS, polymarketCalls, polymarketOrder, polymarketSafe, tradingKeyMessage } from "./window.ts";
 
 const check = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(new URL("../site/wallet-check.wasm", import.meta.url))));
 const word = (value: bigint | number) => value.toString(16).padStart(64, "0");
@@ -57,7 +57,8 @@ test("every letter of a message counts", () => {
     polymarket_withdraw: polymarketCalls([POLYMARKET_PAYS], { deadline: "1000" }),
     polymarket_collect: polymarketCalls([POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS], { deadline: "1000" }),
   };
-  for (const [operation, message] of Object.entries(messages)) {
+  const safe = { polymarket_withdraw: polymarketSafe([POLYMARKET_PAYS]), polymarket_collect: polymarketSafe([POLYMARKET_ALLOWS_SHARES, POLYMARKET_COLLECTS]) };
+  for (const [operation, message] of [...Object.entries(messages), ...Object.entries(safe)]) {
     assert.equal(readMessage(check, message)?.operation, operation);
     const text = canonical(message), bytes = new TextEncoder().encode(text), approved = read(bytes);
     // The numbers that only make a message one of its kind, and Mayan's bytes, which the review says it does not read.

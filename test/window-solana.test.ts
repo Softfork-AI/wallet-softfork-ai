@@ -9,17 +9,44 @@ import { signedTransaction, transactionMessage } from "../src/ledger.ts";
 import { functionSource } from "./page-source.ts";
 import { REFUSED, ROUTE, SOLANA_GENESIS, approveTestRequest, source, walletConnectWindow, walletWindow, wcKeypair, wcSession, wcSolana } from "./window.ts";
 
+test("Solana swap handoff preserves exact amounts and uses only local marks and known destinations", () => {
+  const context = walletWindow({});
+  const explorer = "https://explorer.solana.com";
+  context.text = "Swap 0.01 SOL for at least 0.594718 USDC on Jupiter Swap";
+  runInContext('current.session = {kind: "sign"}; showSummary(text)', context);
+  const links = runInContext("summary.children[0].children.flatMap(row => row.children[1].children.filter(link => link.href))", context);
+  assert.deepEqual(Array.from(links, (link: any) => [link.children[1], link.href]), [
+    ["0.01 SOL", explorer], ["0.594718 USDC or more", `${explorer}/address/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`],
+    ["Jupiter Swap", "https://jup.ag/"], ["Solana", explorer],
+  ]);
+  for (const link of links) {
+    assert.equal(link.rel, "noopener noreferrer");
+    const icon = link.children[0].src;
+    if (!icon.startsWith("data:image/")) assert.ok(readFileSync(new URL("../site" + icon, import.meta.url)).length > 0);
+  }
+  for (const text of [context.text + " via someone else", context.text.replace("0.01", "0..01"), context.text.replace("SOL", "Unknown"),
+    context.text.replace("Jupiter Swap", "https://example.com/"), context.text.replace("Jupiter Swap", "constructor")]) {
+    context.text = text;
+    runInContext("showSummary(text)", context);
+    assert.equal(runInContext("summary.textContent", context), text);
+    assert.equal(runInContext("summary.children.length", context), 0);
+  }
+});
+
 test("a Phantom account other than the one selected in Phantom signs through the Wallet Standard", async () => {
   const context = walletWindow({});
   const selected = new PublicKey(new Uint8Array(32).fill(2)).toBase58();
   const calls: string[] = [];
+  const unsigned = new Transaction({ feePayer: wcKeypair.publicKey, recentBlockhash: bs58.encode(new Uint8Array(32).fill(99)) })
+    .add(SystemProgram.transfer({ fromPubkey: wcKeypair.publicKey, toPubkey: new PublicKey(selected), lamports: 1000 })).serialize({ requireAllSignatures: false });
+  context.transactionMessage = transactionMessage;
   context.window.phantom = { solana: { isPhantom: true, isConnected: true, publicKey: selected,
     request: async () => { calls.push("phantom direct"); throw new Error("the selected account must not sign"); } } };
   context.standardPhantom = { name: "Phantom", features: {
     "standard:connect": { connect: async () => ({ accounts: [{ address: selected }, { address: wcSolana }] }) },
     "solana:signTransaction": { signTransaction: async ({ account }: { account: { address: string } }) => { calls.push(`standard ${account.address}`); return [{ signedTransaction: new Uint8Array([1, 2, 3]) }]; } },
   } };
-  context.request = { kind: "sign", walletId: "phantom", expectedAddress: wcSolana, message: "unused", messageBase64: "AQID" };
+  context.request = { kind: "sign", walletId: "phantom", expectedAddress: wcSolana, message: "unused", messageBase64: unsigned.toString("base64") };
   runInContext("current.session = request; discoverWallets = async () => [{ name: 'Phantom', solana: standardPhantom }]; postResult = async (result) => { globalThis.result = result; };", context);
   await runInContext("signWithPhantom()", context);
   assert.deepEqual(calls, [`standard ${wcSolana}`]);
@@ -29,10 +56,10 @@ test("a Phantom account other than the one selected in Phantom signs through the
 const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
 const PUBLICNODE_RPC = "https://solana-rpc.publicnode.com";
 
-test("Solflare gets one bounded price without changing the reviewed swap", () => {
+test("a wallet gets one bounded price without changing the reviewed swap", () => {
   const context = walletWindow({});
   context.transactionMessage = transactionMessage;
-  const price = runInContext("solflareTransaction", context);
+  const price = runInContext("pricedTransaction", context);
   const swaps = JSON.parse(readFileSync(new URL("./fixtures/swap_shapes.json", import.meta.url), "utf8"));
   for (const swap of swaps) {
     const bytes = bs58.decode(swap.transaction);
@@ -67,10 +94,11 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
   const transaction = new Transaction({ feePayer: wcKeypair.publicKey, recentBlockhash: bs58.encode(new Uint8Array(32).fill(99)) })
     .add(SystemProgram.transfer({ fromPubkey: wcKeypair.publicKey, toPubkey: new PublicKey(new Uint8Array(32).fill(2)), lamports: 1000 }));
   const unsigned = transaction.serialize({ requireAllSignatures: false });
-  // Solflare gets an explicit price instead of estimating one after review.
-  if (path === "wallet standard" && !(sending.asked && sending.offered)) {
+  // A wallet that signs gets an explicit price instead of adding its own after review. A Ledger adds none.
+  if (path !== "ledger" && !(sending.asked && sending.offered)) {
     transaction.instructions.unshift(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }));
   }
+  const priced = transaction.serialize({ requireAllSignatures: false });
   transaction.sign(wcKeypair);
   const signed = Buffer.from(transaction.serialize()).toString("base64");
   const signature = Uint8Array.from(transaction.signature!);
@@ -84,7 +112,7 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
     assert.equal(account.address, wcSolana);
     assert.equal(chain, "solana:mainnet");
     assert.notEqual(walletId, "solflare", "Solflare must not get a transaction it can reprice");
-    assert.deepEqual(Buffer.from(bytes), unsigned);
+    assert.deepEqual(Buffer.from(bytes), priced);
     return [{ signedTransaction: transaction.serialize() }];
   };
   const sent: unknown[] = [];
@@ -110,7 +138,7 @@ async function solanaReleasingWindow(path: SolanaPath, answer: "release" | "refu
   const selected = path === "phantom" ? wcSolana : new PublicKey(new Uint8Array(32).fill(3)).toBase58();
   context.window.phantom = { solana: { isPhantom: true, isConnected: true, publicKey: selected, request: async ({ method, params }: { method: string; params: { message: string } }) => {
     assert.equal(method, "signTransaction", "Phantom only signs");
-    assert.equal(params.message, bs58.encode(unsigned));
+    assert.equal(params.message, bs58.encode(priced));
     return { serialize: () => transaction.serialize() };
   } } };
   context.SOLANA_APP = {};

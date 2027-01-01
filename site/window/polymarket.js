@@ -30,26 +30,33 @@ export async function signPolymarket() {
 }
 // What a Polymarket account does, its owner signs for it on Polygon. Opening one gives approvals
 // alone, and is refused where Polymarket takes no new orders; withdrawing and collecting are not.
-export async function signPolymarketAccount() {
-    const opens = current.session.typedData.message.calls.every(({ data }) => /^0x(095ea7b3|a22cb465)/.test(data));
+export async function signPolymarketAccount(safeDigest) {
+    const { primaryType, message } = current.session.typedData;
+    const opens = primaryType === "Batch" && message.calls.every(({ data }) => /^0x(095ea7b3|a22cb465)/.test(data));
     if (opens)
         await requirePolymarketOpen();
-    await postAccountAction((await signOnPolygon(await polygonSigner(), "your own Polymarket account as the contract", "Confirm in your wallet…")).release);
+    const signer = await polygonSigner(safeDigest);
+    await postAccountAction((await signOnPolygon(signer, "your own Polymarket account as the contract", "Confirm in your wallet…")).release);
 }
-async function polygonSigner() {
+async function polygonSigner(safeDigest) {
+    const request = (address, typedData) => safeDigest
+        ? { method: "personal_sign", params: [safeDigest, address] }
+        : { method: "eth_signTypedData_v4", params: [address, JSON.stringify(typedData)] };
     if (isWalletConnect(current.session.walletId)) {
-        const connection = await walletConnectFor(["eip155:137"], "eth_signTypedData_v4");
+        const connection = await walletConnectFor(["eip155:137"], safeDigest ? "personal_sign" : "eth_signTypedData_v4");
         const { address, walletId: id } = connection;
-        return { address, id, sign: (typedData) => walletConnectSign(connection, "hyperliquid", { method: "eth_signTypedData_v4", params: [address, JSON.stringify(typedData)] }) };
+        return { address, id, sign: (typedData) => walletConnectSign(connection, "hyperliquid", request(address, typedData)) };
     }
     const { item, address } = await orderWallet();
     await switchToPolygon(item);
     return { address, id: walletId(item), sign: (typedData) => requestWalletSigning(item.evm, {
-            chain: "hyperliquid", method: "request", args: [{ method: "eth_signTypedData_v4", params: [address, JSON.stringify(typedData)] }],
+            chain: "hyperliquid", method: "request", args: [request(address, typedData)],
         }) };
 }
 async function signOnPolygon({ address, id, sign }, contract, prompt) {
-    walletNote.textContent = `What the wallet shows: Polygon as the network and ${contract}. This is a signature, not a transaction, so it costs no network fee.`;
+    walletNote.textContent = current.session.typedData.primaryType === "SafeTx"
+        ? "Check the full Safe hash against your wallet before signing."
+        : `What the wallet shows: Polygon as the network and ${contract}. This is a signature, not a transaction, so it costs no network fee.`;
     walletNote.hidden = false;
     setState("waiting", prompt);
     const signature = await sign(current.session.typedData);

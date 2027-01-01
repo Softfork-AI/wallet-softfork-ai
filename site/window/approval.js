@@ -4,7 +4,7 @@ import { APPROVAL, canonical, ECDSA, HANDLE, takeRecord, TRADING_KEY_MADE } from
 import { loadWalletCheck, readWalletCall, sameWalletData } from "../wallet-check.js";
 import { readReview } from "../wallet-review.js";
 import { current, SIGNING_KINDS } from "./current.js";
-import { connectButton, setState, showLines, showSummary, title, TITLES } from "./page.js";
+import { byId, connectButton, messagePlace, setState, showLines, showSummary, title, TITLES } from "./page.js";
 const TRADING_KEY_MADE_MAX_AGE = 10 * 60_000;
 // A trading key is approved only if the trading-key frame of this browser, or of Softfork Desktop, made
 // it for this account in the last few minutes: otherwise a compromised app could have the wallet
@@ -46,11 +46,13 @@ async function desktopApproval({ terms, x, y, signature }) {
     return approval;
 }
 async function confirmDesktop() {
-    const { walletAction } = current.session;
-    const read = await readReview(await loadWalletCheck(), { walletAction: walletAction ?? { kind: "hyperliquid", data: current.session } });
+    const walletAction = current.session.walletAction ?? { kind: "hyperliquid", data: current.session };
+    const read = await readReview(await loadWalletCheck(), { walletAction });
     title.textContent = "Did you approve this in Softfork Desktop?";
-    if (read)
-        showLines(read.lines);
+    if (read && walletAction.kind === "hyperliquid")
+        showLines(read.lines, messagePlace(walletAction.data), walletAction.data.polymarketWithdrawal);
+    else if (read)
+        showLines(read.lines, walletAction.kind === "bitcoin" ? "Bitcoin" : walletAction.kind === "alephium" ? "Alephium" : undefined);
     else
         showSummary("This page cannot read what your wallet will be asked to sign.");
     setState("picking", "Continue only if you just approved this in the Softfork app on this computer. This browser then remembers that app. If you use Softfork in this browser instead, close this window.");
@@ -104,6 +106,8 @@ export async function bindWalletApproval() {
             || current.session.expectedAddress && current.session.expectedAddress.toLowerCase() !== data.from.toLowerCase())
             throw mismatch();
         await checkWalletCall(signingData, approval.intent);
+        const next = current.plan && /^0x095ea7b3/i.test(data.data) ? approval.nextTitle : title.textContent;
+        byId("action-step").textContent = /^(Repay or supply|Supply|Swap|Repay|Stake|Unstake|Bridge|Withdraw|Add|Send|Change|Claim)\b/.exec(next)?.[1] ?? "Next step";
         current.session.transaction = data;
         current.session.expectedAddress = data.from;
     }

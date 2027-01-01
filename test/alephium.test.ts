@@ -3,6 +3,7 @@ import test from "node:test";
 import { runInContext } from "node:vm";
 import { addressFromPublicKey, binToHex, codec, hexToBinUnsafe, type node, publicKeyFromPrivateKey, sign } from "@alephium/web3";
 import { readReview } from "../src/wallet-review.ts";
+import { ALEPHIUM_CONTRACTS } from "../src/wallet-tokens.ts";
 import { readAlephium, verifyAlephiumSignature } from "../src/alephium.ts";
 import { account, approveTestRequest, grouplessAccount, walletWindow } from "./window.ts";
 
@@ -33,13 +34,19 @@ test("the independent review shows only the amounts and fees read from the trans
   const sent = await readReview(check, { walletAction: { kind: "alephium", data: request } });
   assert.deepEqual(sent?.lines, [
     ["You send", "17 atomic units", token.id], ["Included ALPH", "0.025 ALPH"],
-    ["Paid to", "This account", payment.address], ["Network fee", "0.002 ALPH"],
+    ["Paid to", "This address", payment.address], ["Network", "Alephium"], ["Network fee", "0.002 ALPH"],
   ]);
   const reviewed = await readReview(check, { walletAction: { kind: "alephium", data: execute } });
   assert.equal(reviewed?.whole, false);
-  assert.ok(reviewed?.lines.some(([label, , id]) => label === "Contract ID" && id === contract));
+  assert.deepEqual(reviewed?.lines.find(([label]) => label === "Contract"), ["Contract", "Referenced by the script", contract]);
   assert.ok(reviewed?.lines.some(([label, value]) => label === "Wallet approvals" && value.startsWith("2 in order")));
   assert.deepEqual(reviewed?.lines.at(-1), ["Network fee", "0.004 ALPH"]);
+
+  const powfi = Object.keys(ALEPHIUM_CONTRACTS).find((id) => ALEPHIUM_CONTRACTS[id] === "PowFi")!;
+  const known = bytecode.replace(contract, powfi);
+  const named = await readReview(check, { walletAction: { kind: "alephium", data: { ...execute, params: { ...execute.params, bytecode: known },
+    unsignedTxs: [encode(funding), encode({ ...script, scriptOpt: known })] } } });
+  assert.deepEqual(named?.lines.find(([label]) => label === "Contract"), ["Contract", "PowFi\nReferenced by the script", powfi]);
 });
 
 test("the bytes must pay the approved address, group and amounts without extra recipients or locked outputs", async () => {

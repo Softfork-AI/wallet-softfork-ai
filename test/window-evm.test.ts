@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInContext } from "node:vm";
 import { readWalletCall } from "../src/wallet-check.ts";
-import { approveTestRequest, evmAddress, evmTransaction, evmWindow, walletCheck } from "./window.ts";
+import { approveTestRequest, evmAddress, evmTransaction, evmWindow, walletCheck, walletWindow } from "./window.ts";
 
 test("the wallet window sends exact EVM fields on the reviewed network and reports only a valid transaction hash", async () => {
   const { context, calls, listeners } = evmWindow({ chain: "0x1" });
@@ -17,6 +17,46 @@ test("the wallet window sends exact EVM fields on the reviewed network and repor
   const invalid = evmWindow({ hash: "wrong transaction hash" });
   await assert.rejects(runInContext("submitEvmTransaction()", invalid.context), /valid transaction hash/);
   assert.equal(invalid.context.result, undefined);
+});
+
+test("MetaMask is asked once to share the account a request was prepared for, which is named if it stays unshared", async () => {
+  const other = "0x" + "2".repeat(40);
+  const unshared = (name: string) => ({ message: `${name} is not sharing 0x111…11111, the account this request was prepared for. Select it in the wallet and try again.` });
+  // MetaMask ticks what it already shares and the accounts the request names, so most people just press Connect.
+  const connect = (named: string[]) => [other, ...named];
+  const refuse = (code: number) => () => { throw Object.assign(new Error("Refused"), { code }); };
+  for (const [name, answer, asked, refusal] of [
+    ["MetaMask", connect, ["eth_requestAccounts", "wallet_requestPermissions", "eth_accounts"], null],
+    ["MetaMask", () => [other], ["eth_requestAccounts", "wallet_requestPermissions", "eth_accounts"], unshared("MetaMask")],
+    ["MetaMask", refuse(4001), ["eth_requestAccounts", "wallet_requestPermissions"], { code: 4001 }],
+    ["MetaMask", refuse(-32002), ["eth_requestAccounts", "wallet_requestPermissions"], { code: -32002 }],
+    // What MetaMask answers when it does not hold the named account.
+    ["MetaMask", refuse(-32603), ["eth_requestAccounts", "wallet_requestPermissions"], unshared("MetaMask")],
+    ["Phantom", connect, ["eth_requestAccounts"], unshared("Phantom")],
+  ] as const) {
+    for (const submit of ["submitEvmTransaction()", "orderWallet()"]) {
+      const context = walletWindow({});
+      const methods: string[] = [];
+      let shared = [other];
+      context.item = { name, evm: { request: async ({ method, params }: { method: string; params?: any[] }) => {
+        methods.push(method);
+        if (method === "wallet_requestPermissions") {
+          const caveats = params![0].eth_accounts.caveats ?? [];
+          shared = answer(caveats.flatMap((caveat: any) => caveat.type === "restrictReturnedAccounts" ? caveat.value : []));
+        }
+        if (method === "eth_chainId") return "0x38";
+        if (method === "eth_sendTransaction") return `0x${"ab".repeat(32)}`;
+        return shared;
+      } } };
+      context.request = { kind: "submitEvmTransaction", expectedAddress: evmAddress, transaction: evmTransaction, summary: "Bridge 1 ALPH", walletId: name.toLowerCase() };
+      runInContext("current.session = request; discoverWallets = async () => [item]; postResult = async () => {};", context);
+      const signed = runInContext(submit, context);
+      if (refusal) await assert.rejects(signed, refusal);
+      else await signed;
+      assert.deepEqual(methods.slice(0, asked.length), asked);
+      assert.equal(methods.includes("eth_sendTransaction"), !refusal && submit === "submitEvmTransaction()");
+    }
+  }
 });
 
 test("the injected wallet simulates an approved continuation or retry before opening its signature request", async () => {

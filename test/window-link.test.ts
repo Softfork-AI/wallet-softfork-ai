@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInContext } from "node:vm";
+import bs58 from "bs58";
+import { transactionMessage } from "../src/ledger.ts";
 import { functionSource } from "./page-source.ts";
 import { APP, ROUTE, STATE, approvalFrame, approveTestRequest, cookieJar, evmTransaction, evmWindow, linkedWindow, memoryStorage, record, source, walletWindow, wcSolana } from "./window.ts";
 
@@ -101,6 +103,20 @@ test("an assistant's request is reviewed in the app's frame, and only what was a
   assert.notEqual(context.location.href, "claude://code/main-window");
   await from("back-to-claude");
   assert.equal(context.location.href, "claude://code/main-window");
+  await from("back-to-codex", {});
+  await from("back-to-codex", app, "https://evil.example");
+  await from("back-to-codex?url=https://evil.example");
+  assert.equal(context.location.href, "claude://code/main-window");
+  await from("back-to-codex");
+  assert.equal(context.location.href, "codex://launch");
+  await from("close-review", {});
+  await from("close-review", app, "https://evil.example");
+  const stayOpen = context.window.close;
+  let closed = false;
+  context.window.close = () => { closed = true; };
+  await from("close-review");
+  assert.ok(closed);
+  context.window.close = stayOpen;
   await from({ handle, token }, {});
   await from({ handle, token }, app, "https://evil.example");
   await from({ handle, token: "short" });
@@ -113,6 +129,9 @@ test("an assistant's request is reviewed in the app's frame, and only what was a
   await slide(walletAction());
   await from({ handle, token });
   assert.deepEqual([signed, view()], [["1"], "wallet"]);
+  await from("close-review");
+  await from("back-to-claude");
+  assert.equal(context.location.href, "codex://launch", "a hidden review cannot interrupt the wallet");
   finish.at(-1)!();
   assert.equal(view(), "review", "the review shows again, for what comes next");
   await from({ handle, token });
@@ -128,8 +147,52 @@ test("an assistant's request is reviewed in the app's frame, and only what was a
   assert.deepEqual(signed, ["1", "2"], "the window signs again once that is approved");
 });
 
+test("same-tab request changes retire the previous review before loading the new link", async () => {
+  for (const event of ["onhashchange", "onpopstate"]) {
+    const storage = memoryStorage();
+    storage.setItem(`softfork.walletLink.${STATE}`, JSON.stringify({ request: "9f3c2a1b4d5e6f70", desktop: ".desktop", at: Date.now() }));
+    const context = walletWindow({}, `link.${STATE}.${ROUTE}`, storage, true);
+    const app = {}, reloads: string[] = [];
+    let removed = false;
+    context.history.replaceState = (_: null, __: string, url: string) => { context.location.hash = url.slice(1); };
+    context.location.reload = () => reloads.push(context.location.hash);
+    context.document.body = { dataset: {}, append: (frame: object) => Object.assign(frame, { contentWindow: app, remove: () => { removed = true; } }) };
+    context.window.addEventListener = () => {};
+    await runInContext("load()", context);
+    context.window[event]();
+    assert.deepEqual(reloads, [], "the link callback restores its own request");
+    context.location.hash = "#request.0123456789abcdef.desktop";
+    runInContext("openRequest = () => { globalThis.claimed = true; }", context);
+    const late = () => runInContext("takeReviewed", context)({ origin: APP, source: app, data: { handle: "a".repeat(32), token: "c".repeat(64) } });
+    late();
+    context.window[event]();
+    late();
+    context.window.onhashchange();
+    assert.equal(context.claimed, undefined, "a message queued by the old frame cannot open a wallet");
+    assert.ok(removed && context.document.body.hidden);
+    assert.deepEqual(reloads, ["#request.0123456789abcdef.desktop"]);
+  }
+});
+
+test("a failed next step clears the previous wallet's amounts, controls and logo", async () => {
+  const context = walletWindow({}, "", memoryStorage(), true);
+  context.fetch = async () => ({ ok: false, status: 410, text: async () => "This wallet request was already opened or expired." });
+  runInContext(`current.reviewFrame = {};
+    title.dataset.wallet = "metamask";
+    showLines([["You send", "1 USDC"]]);
+    walletNote.hidden = connectButton.hidden = footer.hidden = false;
+    openRequest({handle: "a".repeat(32), token: "c".repeat(64)});`, context);
+  assert.equal(runInContext("summary.children.length", context), 0);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(runInContext("title.textContent", context), "Wallet request unavailable");
+  assert.match(runInContext("status.textContent", context), /check the result in the review/);
+  assert.equal(runInContext("title.dataset.wallet", context), undefined);
+  assert.ok(runInContext("!summary.children.length && walletNote.hidden && connectButton.hidden && footer.hidden", context));
+});
+
 test("a request is taken only once the one before it has ended, whatever the window shows", async () => {
-  const context = walletWindow({}, "", memoryStorage(), true, cookieJar()), claims: string[] = [], app = {};
+  const fragment = "request.0123456789abcdef.desktop";
+  const context = walletWindow({}, fragment, memoryStorage(), true, cookieJar()), claims: string[] = [], app = {};
   const settled = () => new Promise((resolve) => setTimeout(resolve, 25));
   context.document.body = { dataset: {} };
   context.fetch = async (_: string, { headers }: { headers: Record<string, string> }) => {
@@ -144,6 +207,10 @@ test("a request is taken only once the one before it has ended, whatever the win
     await settled();
   };
   await ask("1");
+  context.history.replaceState = (_: null, __: string, url: string) => { context.location.hash = url.slice(1); };
+  context.location.hash = "#request.fedcba9876543210.desktop";
+  context.window.onhashchange();
+  assert.equal(context.location.hash, `#${fragment}`, "a pending wallet prompt stays on its own request");
   await ask("2");
   assert.deepEqual(claims, ["1".repeat(64)], "the wallet may still be asked for the first");
   runInContext("end()", context);
@@ -152,37 +219,114 @@ test("a request is taken only once the one before it has ended, whatever the win
   assert.deepEqual(claims, ["1".repeat(64), "2".repeat(64)]);
 });
 
-test("the wallet distinguishes a token approval awaiting confirmation from a request to sign", async () => {
+const NOTHING_YET = "Nothing to do yet. Your wallet asks for the next step here, usually within a minute.";
+const LONGER = "This is taking longer than usual. Keep waiting here, or open the next step from Softfork.";
+/** Whether a waiting window hides its way back, and what it says beside it. */
+const wayBack = (context: ReturnType<typeof walletWindow>) =>
+  [runInContext('byId("return-to-softfork").hidden', context), runInContext('walletNote.hidden ? "" : walletNote.textContent', context)];
+
+test("the wallet stays on the approval until the plan delivers the checked second prompt", async () => {
   const { context } = evmWindow({ chain: "0x1" });
+  const plan = "d".repeat(32), frame = approvalFrame(context.cookies);
   const pool = "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2", usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
   const word = (value: string) => value.replace(/^0x/, "").padStart(64, "0");
-  context.request.transaction = { ...evmTransaction, chainId: 1, to: usdc, data: "0x095ea7b3" + word(pool) + word("f4240") };
-  approveTestRequest(context, "evm");
-  context.request.resultToken = "f".repeat(64);
+  const approve = async (handle: string, actionId: string, to: string, data: string, actionRef: object) => {
+    const walletAction = { kind: "evm", actionRef, data: { ...evmTransaction, chainId: 1, to, data } };
+    await frame.slid({ handle, actionId, walletId: "metamask", walletAction });
+    context.request = { kind: "submitEvmTransaction", walletId: "metamask", walletActionId: actionId, walletAction, resultToken: "f".repeat(64) };
+  };
+  const looks: (() => void)[] = [];
+  const closing = Promise.withResolvers<void>();
+  let closes = 0;
+  context.crypto = crypto;
   context.fetch = async () => ({ ok: true, json: async () => context.request });
-  context.setTimeout = () => {};
+  context.setTimeout = (run: () => void, delay: number) => {
+    if (delay === 1000) looks.push(run);
+    if (delay === 1500) { closes++; closing.resolve(); }
+  };
   runInContext(functionSource(source, "setState"), context);
-  runInContext('current.plan = "a".repeat(32); renderSavedResults = () => {};', context);
+  runInContext('current.approvalHandle = "d".repeat(32); renderSavedResults = () => {};', context);
   const request = context.provider.request, prompts: string[] = [];
   context.provider.request = async (call: { method: string }) => {
     if (call.method === "eth_call" || call.method === "eth_sendTransaction") {
-      assert.equal(runInContext("footer.hidden", context), call.method === "eth_call");
+      assert.equal(runInContext("footer.hidden", context), true, "no duplicate instructions during a paired request");
       prompts.push(runInContext("status.textContent", context));
     }
     return request(call);
   };
+  const actionId = "b".repeat(64);
+  await approve(plan, actionId, usdc, "0x095ea7b3" + word(pool) + word("f4240"), { conversationId: "chat" });
+  const name = "softfork.walletApproval." + plan;
+  context.cookies.values.set("__Host-" + name, encodeURIComponent(JSON.stringify({ ...record(context.cookies, name), plan, nextTitle: "Supply 1 USDC to Aave v3" })));
   await runInContext('claim("c".repeat(64))', context);
   assert.equal(runInContext("title.textContent", context), "Allow Aave v3 to use 1 USDC");
-  assert.equal(runInContext("status.textContent", context), "Waiting for Ethereum to confirm your token approval. Keep this tab open for the next step.");
-  assert.equal(runInContext("footer.hidden && walletNote.hidden", context), true);
+  assert.equal(runInContext("status.textContent", context), "Waiting for Ethereum to confirm your token approval.");
+  assert.equal(runInContext('footer.hidden && !walletNote.hidden && byId("return-to-softfork").hidden', context), true);
+  assert.equal(runInContext('byId("approval-step").ariaCurrent', context), "step");
+  assert.equal(runInContext('byId("action-step").textContent', context), "Supply");
+  assert.equal(runInContext('byId("approval-receipt").href', context), "https://etherscan.io/tx/0x" + "ab".repeat(32));
+  looks.pop()!();
+  assert.deepEqual([prompts.length, closes], [1, 0]);
+  const signedAt = Date.now();
+  // Ethereum and Softfork regularly take most of a minute, and the way back closes this window.
+  const waited = (seconds: number) => {
+    runInContext("Date.now = () => " + (signedAt + seconds * 1_000), context);
+    looks.pop()!();
+    return wayBack(context);
+  };
+  assert.deepEqual(waited(90), [true, NOTHING_YET]);
+  assert.deepEqual(waited(121), [false, LONGER]);
+  assert.deepEqual([prompts.length, closes], [1, 0]);
 
-  context.request.transaction = { ...evmTransaction, chainId: 1, to: pool, data: "0x617ba037" + [usdc, "f4240", evmTransaction.from, "0"].map(word).join("") };
-  approveTestRequest(context, "evm", { approvalActionId: "approval" });
-  await runInContext('claim("d".repeat(64))', context);
+  const handle = "a".repeat(32);
+  await approve(handle, "f".repeat(64), pool, "0x617ba037" + [usdc, "f4240", evmTransaction.from, "0"].map(word).join(""), { approvalActionId: actionId });
+  await frame.deliver({ handle: "e".repeat(32), plan, next: { handle, token: "9".repeat(64) } });
+  looks.pop()!();
+  await closing.promise;
   assert.equal(runInContext("title.textContent", context), "Supply 1 USDC to Aave v3");
-  assert.deepEqual(prompts, ["Review the transaction in MetaMask…", "Checking the transaction with MetaMask…", "Review the transaction in MetaMask…"]);
+  assert.equal(runInContext('byId("action-step").ariaCurrent', context), "step");
+  assert.equal(runInContext('byId("approval-receipt").hidden', context), true);
+  assert.equal(runInContext('byId("action-step").textContent', context), "Supply");
+  assert.deepEqual(prompts, ["Waiting for your signature in MetaMask…", "Checking the transaction with MetaMask…", "Waiting for your signature in MetaMask…"]);
+  assert.deepEqual([looks.length, closes], [0, 1]);
   assert.match(runInContext('evmConfirmation({chainId: 8453, data: "0x095ea7b3" + "0".repeat(128)})', context), /Base to confirm your allowance reset/);
   assert.match(runInContext('evmConfirmation({chainId: 56, data: "0x"})', context), /BNB Chain to confirm your transaction/);
+});
+
+test("approval depth follows the matching receipt, never advances a plan and stops at the next request", async () => {
+  const hash = "0x" + "ab".repeat(32);
+  for (const [chainId, needed] of [[1, 2], [56, 4], [8453, 11]]) {
+    const { context } = evmWindow();
+    const timers: (() => Promise<void>)[] = [];
+    context.setTimeout = (check: () => Promise<void>) => timers.push(check);
+    let receipt: object | null = null, head = 100;
+    context.provider.request = async ({ method }: { method: string }) => {
+      if (method === "eth_chainId") return chainId;
+      if (method === "eth_getTransactionReceipt") return receipt;
+      if (method === "eth_blockNumber") return head;
+      assert.fail(method);
+    };
+    const count = () => runInContext('byId("approval-depth").hidden ? null : byId("approval-count").textContent', context);
+    await runInContext(`card.dataset.state = "waiting"; current.session.transaction.chainId = ${chainId}; showApprovalDepth(provider, "${hash}")`, context);
+    assert.equal(count(), `0 / ${needed}`);
+    receipt = { blockNumber: "0x64", transactionHash: hash, status: "0x0" };
+    await timers.pop()!();
+    assert.equal(count(), null);
+    receipt = { blockNumber: "0x64", transactionHash: hash, status: "0x1" };
+    await timers.pop()!();
+    assert.equal(count(), `1 / ${needed}`);
+    head += needed - 1;
+    await timers.pop()!();
+    assert.equal(count(), `${needed} / ${needed}`);
+    assert.equal(timers.length, 0);
+    assert.equal(runInContext("card.dataset.state", context), "waiting");
+    receipt = null;
+    await runInContext(`showApprovalDepth(provider, "${hash}")`, context);
+    runInContext('current.session = undefined; byId("approval-depth").hidden = true', context);
+    await timers.pop()!();
+    assert.equal(count(), null);
+    assert.equal(timers.length, 0);
+  }
 });
 
 test("the window of a plan waits for its next step, and checks that one as any other", async (t) => {
@@ -216,13 +360,17 @@ test("the window of a plan waits for its next step, and checks that one as any o
     runInContext(`openRequest({ handle: "${handle}", token: "${token}" })`, context);
     await settled();
     return { approve, claims, frame, looks, signed, closed: () => closed, look: async () => { looks.pop()!(); await settled(); },
-      send: (message: string) => { sent = walletAction(message); return sent; }, status: () => runInContext("status.textContent", context) };
+      send: (message: string) => { sent = walletAction(message); return sent; }, status: () => runInContext("status.textContent", context), title: () => runInContext("title.textContent", context), back: () => wayBack(context) };
   };
 
   const open = await signedFirst();
-  assert.deepEqual([open.signed, open.status(), open.closed()], [["1"], "Waiting for Solana to confirm your transaction. Keep this tab open for the next step.", 0]);
+  assert.deepEqual([open.signed, open.status(), open.closed()], [["1"], "Waiting for Solana to confirm your transaction.", 0]);
   await open.look();
   assert.equal(open.claims.length, 1, "nothing is claimed while the network confirms");
+  assert.deepEqual([open.title(), ...open.back()], ["Your plan", true, NOTHING_YET], "the way back closes the window the next step needs");
+  now += 121_000;
+  await open.look();
+  assert.deepEqual(open.back(), [false, LONGER]);
   await open.approve(open.send("2"), false);
   await open.frame.deliver({ handle: "e".repeat(32), plan, next: { handle, token: "9".repeat(64) } });
   await open.look();
@@ -256,7 +404,8 @@ test("the window of a plan waits for its next step, and checks that one as any o
   early.location.hash = `#link.${STATE}.${ROUTE}`;
   await runInContext("load()", early);
   assert.deepEqual([runInContext("status.textContent", early), waits.length, runInContext("current.route", early)],
-    ["Softfork is preparing the first step, then your wallet asks here.", 1, ROUTE]);
+    ["Softfork is preparing the first step.", 1, ROUTE]);
+  assert.deepEqual(wayBack(early), [true, NOTHING_YET]);
 
   const forgotten = await signedFirst();
   now += 30 * 60_000 + 1;
@@ -339,8 +488,11 @@ for (const flow of ["scan", "connect", "reject"] as const) {
     context.wallet = wallet;
     context.request = { kind: flow === "scan" ? "discover" : "addAccounts" };
     if (flow === "reject") {
+      const unsigned = new Uint8Array(66);
+      unsigned[0] = 1;
+      context.transactionMessage = transactionMessage;
       context.request = { kind: "sign", walletId: "phantom", expectedAddress: wcSolana,
-        message: "1", messageBase64: "AA==", send: false };
+        message: bs58.encode(unsigned), messageBase64: Buffer.from(unsigned).toString("base64"), send: false };
       context.window.phantom = { solana: { isPhantom: true, isConnected: true, publicKey: wcSolana,
         request: async ({ method }: { method: string }) => {
           assert.equal(method, "signTransaction");
@@ -364,3 +516,33 @@ for (const flow of ["scan", "connect", "reject"] as const) {
     });
   });
 }
+
+test("a request its wallet never answers stops asking for it once Softfork gave up", async () => {
+  for (const answered of [false, true]) {
+    const context = walletWindow({}, "", undefined, true);
+    const timers = new Map<number, [() => void, number]>();
+    Object.assign(context, {
+      setTimeout: (run: () => void, delay: number) => { timers.set(timers.size + 1, [run, delay]); return timers.size; },
+      clearTimeout: (id: number) => timers.delete(id),
+    });
+    const shown = (selector: string) => context.document.querySelector(selector);
+    runInContext(`run = () => new Promise((resolve) => { globalThis.answer = resolve; });
+      current.session = { kind: "submitEvmTransaction", expiresAt: Date.now() + 90_000 };
+      walletNote.hidden = connectButton.hidden = false;
+      setState("waiting", "Waiting for your signature in MetaMask…");
+      globalThis.finished = runAndReport();`, context);
+    const [[giveUp, delay]] = [...timers.values()];
+    assert.ok(delay > 89_000 && delay <= 90_000, "when the server stops waiting");
+    if (answered) {
+      context.answer();
+      await context.finished;
+      assert.equal(timers.size, 0, "an answer in time keeps its own text");
+      continue;
+    }
+    giveUp();
+    assert.equal(shown("main").dataset.state, "missing");
+    assert.equal(shown("#title").textContent, "This request timed out");
+    assert.match(shown("#status").textContent, /^Reject it in your wallet if it still asks\. If you already approved it, return to Softfork/);
+    assert.deepEqual(["#wallet-note", "#connect", "#return-to-softfork"].map((id) => shown(id).hidden), [true, true, false]);
+  }
+});

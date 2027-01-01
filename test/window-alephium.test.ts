@@ -262,7 +262,7 @@ test("a popup that still has focus pauses signing until Continue, with the next 
   const shown: string[] = [];
   const sign = wallet.signUnsignedTx;
   wallet.signUnsignedTx = async (params) => {
-    shown.push(runInContext("summary.children[0].children[0].children[1].textContent", context));
+    shown.push(runInContext("summary.children[0].children[0].children[1].children[0].textContent", context));
     return sign(params);
   };
   context.document.hasFocus = () => !calls.length;
@@ -292,7 +292,8 @@ test("a failed or inconsistent node response never retries and preserves the IDs
       assert.deepEqual([context.result.ok, context.result.submissionAttempted, context.result.walletRejected], [false, true, false]);
       assert.match(context.result.error, step ? /fees may apply/ : /may have received/);
       assert.match(context.result.error, new RegExp(funding.txId));
-      assert.equal(runInContext("summary.children[0].children.at(-1).children[1].textContent", context), expected.txId);
+      const [id, page] = runInContext("summary.children[0].children.at(-1).children[1].children", context);
+      assert.deepEqual([id.textContent, page.href], [expected.txId, `https://explorer.alephium.org/transactions/${expected.txId}`]);
       assert.doesNotMatch(context.result.error, /nothing was sent/i);
     }
   }

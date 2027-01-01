@@ -46,6 +46,13 @@ test("trading-key approval uses the selected extension and its current network",
   };
   runInContext("current.session = request; discoverWallets = async () => wallets; walletId = (item) => item.id; postResult = async (result) => { globalThis.result = result; return release; };", context);
   await runInContext("signTyped()", context);
+  const link = runInContext("summary.children[0].children[0].children[1].children[0]", context);
+  assert.equal(link.href, "https://hyperliquid.xyz/");
+  assert.equal(link.target, "_blank");
+  assert.equal(link.rel, "noopener noreferrer");
+  assert.match(link.children[0].src, /^data:image\/png;base64,/);
+  assert.equal(link.children[1], "Hyperliquid");
+  assert.match(runInContext("walletNote.textContent", context), /agent address.*matches the trading key/);
   assert.deepEqual(methods, ["eth_requestAccounts", "eth_chainId", "eth_signTypedData_v4"]);
   assert.deepEqual(JSON.parse(JSON.stringify(context.result)), { ok: true, address, signature, chainId: 1, walletId: "metamask" });
   assert.deepEqual(posted, [["https://api.hyperliquid.xyz/exchange", context.release.body]], "the approval goes to Hyperliquid's exchange as Rust built it");
@@ -81,7 +88,7 @@ test("a trading key is approved only if this browser's or Softfork Desktop's fra
     const signing: Promise<unknown> = runInContext("signTyped()", context);
     signing.catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 25));
-    assert.match(JSON.stringify(runInContext("summary.children", context)), new RegExp(`Trades on Hyperliquid for your account.*${AGENT}`), "says what the wallet would sign before it asks whose approval this is");
+    assert.match(JSON.stringify(runInContext("summary.children", context)), new RegExp(`Trading key.*Hyperliquid.*${AGENT}.*1 hour without another wallet prompt`), "says what the wallet would sign before it asks whose approval this is");
     runInContext("connectButton.onclick()", context);
     await assert.rejects(signing, outcome);
   }
@@ -108,6 +115,16 @@ test("a trading key is approved only if this browser's or Softfork Desktop's fra
     runInContext("current.session = request;", context);
     await assert.rejects(runInContext("signTyped()", context), /not one Softfork uses/, what);
   }
+});
+
+test("revoking a trading key explains the zero agent address before signing", async () => {
+  const { context } = tradingKeyWindow(null);
+  context.request = { kind: "signTyped", walletId: "metamask", expectedAddress: OWNER, typedData: tradingKeyMessage("0x" + "00".repeat(20)) };
+  runInContext(`current.session = request;
+    orderWallet = async () => ({ item: { evm: { request: async () => '0x1' } }, address: request.expectedAddress });
+    requestWalletSigning = async () => { throw new Error('reject revoke'); };`, context);
+  await assert.rejects(runInContext("signTyped()", context), /reject revoke/);
+  assert.match(runInContext("walletNote.textContent", context), /zero agent address revokes trading access/);
 });
 
 const TRANSFER = hyperliquidMessage("UsdClassTransfer", "string hyperliquidChain,string amount,bool toPerp,uint64 nonce", { amount: "10", toPerp: true });

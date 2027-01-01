@@ -11,7 +11,7 @@ import { confirmWithSignature } from "./confirm.ts";
 import { checkSessionExpiry, current, SIGNING_KINDS } from "./current.ts";
 import { errorMessage, rejectedInWallet } from "./errors.ts";
 import { evmConfirmation, submitEvmTransaction } from "./evm.ts";
-import { APP_ORIGIN, beforeClosing, byId, card, footer, setState, showBackToSoftfork, showReview, showSummary, title, TITLES, walletNote } from "./page.ts";
+import { APP_ORIGIN, beforeClosing, byId, card, connectButton, footer, setState, showBackToSoftfork, showReview, showSummary, title, TITLES, walletNote } from "./page.ts";
 import { BASE, postResult, renderSavedResults } from "./results.ts";
 import { signWithOtherWallet, signWithPhantom, usesPhantom } from "./solana.ts";
 import { signTyped } from "./typed-messages.ts";
@@ -19,21 +19,52 @@ import { closeWalletConnect } from "./walletconnect.ts";
 
 // One request at a time: every part of this page works on the same `current`, also after a wait.
 let busy = false, waiting: ReturnType<typeof setTimeout> | undefined;
+let openedHash = location.hash;
+
+// Links in the same tab can change just the fragment, leaving the old review interactive.
+function followLink() {
+  if (location.hash === openedHash || document.body.hidden) return;
+  if (busy || card.dataset.state === "waiting" && document.body.dataset.view !== "review") {
+    // Keep an outstanding wallet prompt or plan on its original request until it settles.
+    history.replaceState(null, "", location.pathname + openedHash);
+    return;
+  }
+  document.body.hidden = true;
+  current.reviewFrame?.remove();
+  location.reload();
+}
+window.onhashchange = window.onpopstate = followLink;
+window.onpageshow = ({ persisted }) => {
+  if (persisted && document.body.hidden) location.reload();
+};
 
 // The next request of the plan and its approval come from the app's hidden frame, in a cookie of this
 // host (wallet-approval.ts): the browser would not let the app open another window without a click.
 function waitForNextStep(text: string) {
-  const name = PLAN_NEXT + current.plan, until = Date.now() + 30 * 60_000;
+  const name = PLAN_NEXT + current.plan, started = Date.now();
+  const evm = current.session?.kind === "submitEvmTransaction";
   current.plan = undefined;
-  walletNote.hidden = true;
   footer.hidden = true;
+  if (!evm) title.textContent = "Your plan";
   setState("waiting", text);
-  showBackToSoftfork();
+  walletNote.textContent = "Nothing to do yet. Your wallet asks for the next step here, usually within a minute.";
+  walletNote.hidden = false;
   const look = () => {
     const next = !busy && readRecord(name) && takeRecord(name);
     if (HANDLE.test(next?.handle) && TOKEN.test(next.token)) openRequest(next);
-    else if (next || Date.now() > until) setState("done", "Return to Softfork.");
-    else waiting = setTimeout(look, 1_000);
+    else if (next || Date.now() - started > 30 * 60_000) {
+      walletNote.hidden = true;
+      if (evm) setState("missing", "This sequence stopped. Check the transaction in Softfork before continuing.");
+      else setState("done", "Return to Softfork.");
+    } else {
+      // A late wallet reply can outlast the short-lived handoff. Keep listening if the user stays.
+      // Going back closes this window, so it is offered well after a step usually confirms.
+      if (Date.now() - started >= 120_000 && byId("return-to-softfork").hidden) {
+        walletNote.textContent = "This is taking longer than usual. Keep waiting here, or open the next step from Softfork.";
+        showBackToSoftfork();
+      }
+      waiting = setTimeout(look, 1_000);
+    }
   };
   look();
 }
@@ -63,10 +94,25 @@ function sending(error: unknown) {
   return { submissionAttempted: current.sendAttempted, walletRejected: rejectedInWallet(error) };
 }
 
+function checkResult() {
+  return current.reviewFrame ? "check the result in the review." : "return to Softfork to check the result.";
+}
+
+// A wallet keeps its prompt open after Softfork stopped waiting for it, and a late answer still ends as any.
+function whenTimedOut() {
+  if (card.dataset.state !== "waiting") return;
+  title.textContent = "This request timed out";
+  walletNote.hidden = connectButton.hidden = true;
+  setState("missing", `Reject it in your wallet if it still asks. If you already approved it, ${checkResult()}`);
+}
+
 function runAndReport() {
+  const { expiresAt } = current.session;
+  const timeout = expiresAt === undefined ? undefined : setTimeout(whenTimedOut, expiresAt - Date.now());
   return run().catch(async (error) => {
     const message = errorMessage(error);
-    current.plan = undefined;
+    // A retry sends the saved hash, so the same window can still take the next request.
+    if (!error?.resultDeliveryFailed || error.deliveryRetired || current.session.kind !== "submitEvmTransaction") current.plan = undefined;
     if (!error?.resultDeliveryFailed) {
       try {
         const delivered = await postResult({ ok: false, error: message, ...sending(error) });
@@ -74,7 +120,7 @@ function runAndReport() {
       } catch (_) {}
     }
     setState("error", message);
-  }).finally(closeWalletConnect);
+  }).finally(() => { clearTimeout(timeout); return closeWalletConnect(); });
 }
 
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -127,6 +173,7 @@ function finishLink(fragment: string): Asked {
   }
   // An assistant's request keeps its address, so a reload opens it again.
   history.replaceState(null, "", location.pathname + (saved.request ? `#request.${saved.request}${saved.desktop ?? ""}` : ""));
+  openedHash = location.hash;
   current.route = link[2];
   current.approvalHandle = saved.approvalHandle;
   if (current.approvalHandle !== undefined && !HANDLE.test(current.approvalHandle)) {
@@ -151,10 +198,12 @@ function openReview(request: string, desktop?: string) {
 // The wallet request Rust made of what the person approved in the frame. It is checked against that
 // approval and signed here as for any review. The frame shows again after.
 function takeReviewed({ origin, source, data }: MessageEvent) {
-  if (origin !== APP_ORIGIN || source !== current.reviewFrame!.contentWindow) return;
-  // The frame may not open another app's link itself.
-  if (data === "back-to-claude") {
-    location.href = "claude://code/main-window";
+  if (location.hash !== openedHash || origin !== APP_ORIGIN || source !== current.reviewFrame!.contentWindow) return;
+  // The sandboxed review can request a return, but cannot supply a URL.
+  if (data === "back-to-claude" || data === "back-to-codex" || data === "close-review") {
+    if (busy || document.body.dataset.view !== "review") return;
+    if (data === "close-review") window.close();
+    else location.href = data === "back-to-codex" ? "codex://launch" : "claude://code/main-window";
     return;
   }
   if (busy || !HANDLE.test(data?.handle) || !TOKEN.test(data.token)
@@ -170,7 +219,11 @@ function openRequest({ handle, token }: { handle: string; token: string }) {
   current.plan = current.linkedApproval = undefined;
   current.accountChanged = current.sendAttempted = false;
   current.approvalHandle = handle;
-  for (const id of ["wallet-note", "connect", "walletconnect-qr"]) byId(id).hidden = true;
+  title.textContent = "Loading request…";
+  delete title.dataset.wallet;
+  showSummary("");
+  footer.hidden = true;
+  for (const id of ["wallet-note", "connect", "picker", "walletconnect-qr", "approval-progress", "approval-receipt", "approval-depth"]) byId(id).hidden = true;
   setState("waiting", "Opening your wallet…");
   void claim(token).catch(showLoadError);
 }
@@ -205,8 +258,7 @@ async function load() {
   if (request) openReview(request, desktop);
   else if (slid) {
     current.plan = slid;
-    title.textContent = "Your plan";
-    waitForNextStep("Softfork is preparing the first step, then your wallet asks here.");
+    waitForNextStep("Softfork is preparing the first step.");
   }
   else if (token) await claim(token);
 }
@@ -244,7 +296,7 @@ function showLoadError(error: unknown) {
   title.textContent = "Wallet request unavailable";
   const message = errorMessage(error);
   setState("error", message === "This wallet request was already opened or expired."
-    ? "Finish in the original wallet window if it is still open. If you already signed, return to Softfork to check the result."
+    ? `Finish in the original wallet window if it is still open. If you already signed, ${checkResult()}`
     : message);
 }
 
@@ -252,11 +304,10 @@ function showLoadError(error: unknown) {
 beforeClosing(() => {
   if (!current.plan) return false;
   const { kind, transaction } = current.session;
-  const pending = kind === "submitEvmTransaction" ? evmConfirmation(transaction)
+  waitForNextStep(kind === "submitEvmTransaction" ? evmConfirmation(transaction)
     : kind === "sign" ? "Waiting for Solana to confirm your transaction."
     : kind === "signBitcoin" ? "Waiting for Bitcoin to confirm your transfer."
-    : "Waiting for Softfork to verify this step.";
-  waitForNextStep(`${pending} Keep this tab open for the next step.`);
+    : "Waiting for Softfork to verify this step.");
   return true;
 });
 void load().catch(showLoadError);

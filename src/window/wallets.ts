@@ -13,11 +13,11 @@ type WalletStandardAccount = { address: string };
 export type EvmSigningTransaction = { from: string; to: string; data: string; value: string; chainId: string; gas: string; nonce?: string }
   & ({ gasPrice: string } | { maxFeePerGas: string; maxPriorityFeePerGas: string });
 type EvmSigningCall = { method: "eth_sendTransaction"; params: [EvmSigningTransaction] };
-type TypedSigningCall = { method: "eth_signTypedData_v4"; params: [string, string] };
+export type MessageSigningCall = { method: "eth_signTypedData_v4" | "personal_sign"; params: [string, string] };
 type SolanaSigningCall =
   | { method: "solana_signTransaction"; params: { transaction: string; pubkey: string } }
   | { method: "solana_signAndSendTransaction"; params: { transaction: string } };
-export type WalletConnectCall = EvmSigningCall | TypedSigningCall | SolanaSigningCall;
+export type WalletConnectCall = EvmSigningCall | MessageSigningCall | SolanaSigningCall;
 type OverWalletConnect<Call> = { topic: string; chainId: string; request: Call; expiry: number };
 type SolanaStandardInput = { account: WalletStandardAccount; chain: "solana:mainnet"; transaction: Uint8Array };
 
@@ -33,7 +33,7 @@ export type WalletSigningInput =
   | { chain: "bitcoin"; method: "invokeMethod"; args: [{ scope: "bip122:000000000019d6689c085ae165831e93";
       request: { method: "signPsbt"; params: { psbt: string; account: { address: string }; options: { fill: false; broadcast: false } } } }] }
   | { chain: "alephium"; method: "signUnsignedTx"; args: [{ signerAddress: string; signerKeyType: string; unsignedTx: string }] }
-  | { chain: "hyperliquid"; method: "request"; args: [TypedSigningCall | OverWalletConnect<TypedSigningCall>] }
+  | { chain: "hyperliquid"; method: "request"; args: [MessageSigningCall | OverWalletConnect<MessageSigningCall>] }
   | { chain: "hyperliquid"; method: "ethereumSignHashes"; args: [string, string, string] };
 
 declare global {

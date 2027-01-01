@@ -113,13 +113,15 @@ test("late EVM results can be delivered after restart without calling the wallet
   context.payload = { ok: true, txHash, address: "0x1111111111111111111111111111111111111111", chainId: 1, submissionAttempted: true };
   const posts: unknown[] = [];
   let available = false;
-  context.fetch = async (_url: string, options: { body: string }) => {
+  context.fetch = async (_url: string, options: { body: string; keepalive: boolean }) => {
+    assert.equal(options.keepalive, true);
     posts.push(JSON.parse(options.body));
     if (!available) throw new Error("App closed");
     return { ok: true, status: 204 };
   };
-  runInContext("current.session = { kind: 'submitEvmTransaction' }; current.resultToken = 'b'.repeat(64); current.sendAttempted = true; run = () => postResult(payload);", context);
+  runInContext("current.session = { kind: 'submitEvmTransaction' }; current.plan = 'd'.repeat(32); current.resultToken = 'b'.repeat(64); current.sendAttempted = true; run = () => postResult(payload);", context);
   await runInContext("runAndReport()", context);
+  assert.equal(runInContext("current.plan", context), "d".repeat(32), "a retry can continue the plan");
   assert.equal(posts.length, 1, "delivery failure must not overwrite the original hash with a second error result");
   assert.equal(runInContext("connectButton.textContent", context), "Send result to Softfork again");
   available = true;

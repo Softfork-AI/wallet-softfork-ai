@@ -12,13 +12,17 @@
 import { base58, fromBase64, hex } from "./bytes.js";
 import { APPROVAL, canonical, ECDSA, HANDLE, PLAN_NEXT, readRecord, TRADING_KEY_MADE, writeRecord } from "./records.js";
 import { keepsFacts, keepsTo, limitsOf, loadWalletCheck, readSolana } from "./wallet-check.js";
-import { bitcoinReview, feeOf, messageReview, planReview, readReview, readSolanaAction, solanaAddress } from "./wallet-review.js";
+import { bitcoinReview, feeOf, messageReview, planReview, readReview, readSolanaAction, REFERENCED, solanaAddress } from "./wallet-review.js";
 const app = document.querySelector('meta[name="softfork-app"]').content;
 const root = document.querySelector("#review");
 // Rows of the app's that repeat what this page read in the transaction.
 const READ = new Set(["Network", "Receive in", "To", "Contract", "Router", "New allowance",
     "Approval token", "Token contract", "Maximum allowance", "Maximum new allowance", "Pool takes at least", "Pool takes at most", "Limit price", "Price range", "Highest price", "Lowest price"]);
 const FEES = ["Maximum fee", "Maximum network fee"];
+// What a row names is on this network, else on the one the transaction is for.
+const PLACE = /\b(?:Ethereum|BNB Chain|Base|Solana|Bitcoin|Alephium|Hyperliquid|Polygon)\b/;
+// An amount of a token, or the token alone, with what the line says of it.
+const ASSET = /^(?:(?:≈|up to |at most |about )?[\d,.]+ )?([^\s,]+)(?:$|,| (?:or|at|on|of|back|later|\())/i;
 let check, slide;
 let shown;
 let inView = false, calm = false, settling;
@@ -137,8 +141,17 @@ function element(tag, className, ...children) {
     return made;
 }
 // The app supplies decorative marks. The amounts, addresses and names remain the wallet's.
+function mark(icon) {
+    if (!icon || !["data:image/", "/assets/", "/src/assets/"].some((start) => icon.startsWith(start)))
+        return [];
+    const image = new Image();
+    image.alt = "";
+    image.addEventListener("error", () => image.remove());
+    image.src = new URL(icon, app).href;
+    return [image];
+}
 function reviewLink(key, value, title, icon) {
-    const link = element("button", "review-link");
+    const link = element("button", "review-link", ...mark(icon), typeof value === "string" ? element("span", "", value) : value);
     link.type = "button";
     link.setAttribute("role", "link");
     link.title = title;
@@ -147,14 +160,6 @@ function reviewLink(key, value, title, icon) {
         if (event.isTrusted)
             answer({ actionId, reviewLink: key });
     });
-    if (icon && (icon.startsWith("data:image/") || icon.startsWith("/assets/") || icon.startsWith("/src/assets/"))) {
-        const image = new Image();
-        image.alt = "";
-        image.addEventListener("error", () => image.remove());
-        image.src = new URL(icon, app).href;
-        link.append(image);
-    }
-    link.append(typeof value === "string" ? element("span", "", value) : value);
     return link;
 }
 // The review is a cross-origin frame. A user-initiated copy event works without
@@ -176,10 +181,10 @@ function copyAddress(address) {
         document.removeEventListener("copy", write);
     }
 }
-function addressCode(address, compact, contract) {
+function addressCode(address, compact, key) {
     const full = element("code", compact ? "one-line" : "", address);
-    const link = contract ? reviewLink(address, full, "View contract on the block explorer") : undefined;
-    link?.setAttribute("aria-label", `View contract ${address} on the block explorer`);
+    const link = key ? reviewLink(key, full, "View on the block explorer") : undefined;
+    link?.setAttribute("aria-label", `View ${address} on the block explorer`);
     const copy = element("button", "copy-address");
     copy.type = "button";
     function status(message = "") {
@@ -201,7 +206,7 @@ function addressCode(address, compact, contract) {
         }
         setTimeout(() => status(), 1500);
     });
-    const row = element("span", "address", link ?? full, copy);
+    const row = element("span", "address", copy, link ?? full);
     if (compact) {
         const short = element("button", "show-address", `${address.slice(0, 5)}…${address.slice(-5)}`);
         short.type = "button";
@@ -210,13 +215,16 @@ function addressCode(address, compact, contract) {
         // The short form reveals the address. The explorer arrow stays a separate target.
         function showFull() {
             short.remove();
-            (link ?? row).prepend(full);
+            if (link)
+                link.prepend(full);
+            else
+                row.append(full);
         }
         const fit = new ResizeObserver(() => {
             showFull();
             if (full.scrollWidth > full.clientWidth) {
                 full.remove();
-                row.prepend(short);
+                copy.after(short);
             }
         });
         fit.observe(row);
@@ -228,40 +236,42 @@ function addressCode(address, compact, contract) {
     }
     return row;
 }
-function lines(rows, approval) {
-    const icons = approval?.icons;
+function lines(rows, own) {
+    const { icons, logo, walletId } = shown.approval;
+    const known = (name) => icons !== undefined && Object.hasOwn(icons, name);
+    // The link's name for an address, unless the app does not know the network it is on.
+    const keyOf = (address, place) => !icons || place && !known(place) ? undefined : place ? `${address} on ${place}` : address;
+    function display(label, value, place) {
+        if (!icons)
+            return element("span", "", value);
+        if (known("fees") && ["Total fees", "Network fee", ...FEES].includes(label) && !value.includes(" on "))
+            return reviewLink("fees", value, "View network gas prices", icons.fees);
+        // Softfork Desktop's app before 2027 names a venue and its network as one.
+        if (known(value))
+            return reviewLink(value, value, `View ${value}`, icons[value]);
+        // Keep a route as it is written, including the pool Jupiter uses and any alternative venues.
+        const parts = value.split(/ (via|or|on|→|·) /), names = parts.filter((_, index) => index % 2 === 0);
+        if (parts.length > 1 && names.some(known)) {
+            return element("span", "route", ...names.map((name, index) => element("span", "", ...(index ? [element("i", "", parts[index * 2 - 1]), " "] : []), display("", name, place))));
+        }
+        const asset = ASSET.exec(value)?.[1] ?? "", token = place ? `${asset} on ${place}` : asset;
+        if (known(token))
+            return reviewLink(token, value, `View ${asset}`, icons[token]);
+        return element("span", "value", ...(value === "Your own account" && walletId ? mark(logo) : []), value);
+    }
     return element("dl", "lines", ...rows.map((row) => {
         if (!Array.isArray(row)) {
-            if (!approval)
+            if (!own)
                 throw new Error("Invalid review detail.");
-            const prompts = row.prompts.map(({ title, spender }) => element("li", "", title, ...(spender ? [addressCode(spender, true, !!icons)] : [])));
+            const prompts = row.prompts.map(({ title, spender }) => element("li", "", title, ...(spender ? [addressCode(spender, true, keyOf(spender, row.place))] : [])));
             return element("div", "prompts", element("dt", "", `${prompts.length} wallet prompts`), element("dd", "", element("ol", "", ...prompts)));
         }
         const [label, text, address] = row;
-        const [value, ...notes] = text.split("\n");
-        let display = value;
-        if (icons) {
-            const asset = value.match(/^[\d,.]+ (\S+)(?: or more| at most)?$/)?.[1];
-            if (address && label === "Permission for") {
-                display = element("span", "", value);
-            }
-            else if (address && (value === "Your own account" || value === "This account")) {
-                display = reviewLink(address, value, "View address on the block explorer", value === "Your own account" ? shown.approval.logo : undefined);
-            }
-            else if (label === "Through" && Object.hasOwn(icons, value)) {
-                display = reviewLink(value, value, "View protocol", icons[value]);
-            }
-            else if (label === "Total fees" || label === "Network fee") {
-                display = reviewLink("fees", value, "View network gas prices", icons.fees);
-            }
-            else if (asset && Object.hasOwn(icons, asset)) {
-                display = reviewLink(asset, value, `View ${asset} on the block explorer`, icons[asset]);
-            }
-        }
-        // Other recipients and unknown spenders can share a short form. Keep those in full.
-        const compact = !!approval && (label === "From" || label === "Inputs" || value === "Your own account" || value === "Your own loan"
-            || value.endsWith(", in your own account") || value.startsWith("The same account on ") || (label === "Permission for" && value !== "This contract"));
-        return element("div", display === value ? "" : "linked", element("dt", "", label), element("dd", "", display, ...notes.map((note) => element("small", "", note)), ...(address ? [addressCode(address, compact, !!icons && label === "Permission for")] : [])));
+        const [said, ...notes] = text.split("\n"), place = PLACE.exec(`${label} ${text}`)?.[0] ?? row[3];
+        // Another's address can share its short form with a look-alike, so who is paid, a bridge too, and an unknown spender stay in full.
+        const full = ["Paid to", "To", "Recipient", "Through"].includes(label) ? !/^(?:Your own|The same) /.test(said) : label === "Permission for" && said === "This contract";
+        const value = said || (address && full ? "This address" : "");
+        return element("div", /^Step \d+$/.test(label) ? "step" : "", element("dt", "", label), element("dd", "", ...(value ? [display(row[3] ? "" : label, value, place)] : []), ...notes.map((note) => element("small", "", known(note) ? reviewLink(note, note, `View ${note}`, icons[note]) : note)), ...(address ? [addressCode(address, !full, keyOf(address, place))] : [])));
     }));
 }
 // The rows of the app's that say more than this page read.
@@ -273,13 +283,19 @@ function toldRows({ legs = [], accounts = [], rows = [] }, read, chainId) {
     const fee = !chainId || Number(chainId) === 8453, least = read.whole || read.lines.some(([, text]) => text.endsWith(" or more"));
     const bitcoin = chainId === "bitcoin" ? ["From", "Recipient", "Network fee", "Inputs", "Change"] : [];
     const known = (label) => READ.has(label) || bitcoin.includes(label) || spender.includes(label) || !fee && FEES.includes(label) || least && label.startsWith("Minimum ");
-    // This page read the address, but the name the person saved it under only the app knows.
-    const named = accounts.filter(([label, , address]) => label === "To" && address);
+    // This page read the address, but the name the person saved it under only the app knows. An Alephium
+    // script does not say who is paid, and not every transaction says through what.
+    const reads = (...labels) => read.lines.some(([own, said]) => labels.includes(own) && said !== REFERENCED);
+    const named = accounts.filter(([label, text, address]) => label === "To" ? text && address || !reads("Paid to")
+        : ["Through", "Via"].includes(label) && !reads("Through", "Contract"));
     // What a transfer sets off elsewhere, as a swap to another network does, only the app knows.
     const further = read.whole ? [] : legs.filter(([label, amount]) => !read.lines.some(([own, text]) => own === label || text === amount));
     return [...named, ...[...further, ...rows].filter(([label, text]) => !known(label) && !read.lines.some(([own, said]) => own === label && said === text))];
 }
 function draw(read, told, more) {
+    // The Bitcoin payment is decoded here. Its separate payout and refund terms come from the quote.
+    const bitcoinSwap = shown.approval.walletAction?.kind === "bitcoin" && told.some(([label]) => label === "Arrives at");
+    root.classList.toggle("bitcoin-swap", bitcoinSwap);
     // Only fold the current position for a single, decoded action with no debt.
     // Changes to collateral rules and unfamiliar rows stay in the main review.
     const single = read && (!read.shown || read.shown.length === 1 && read.shown[0].read);
@@ -303,7 +319,7 @@ function draw(read, told, more) {
     }
     const details = element("details", "", summary, ...(supply ? [element("p", "told", "Details from Softfork")] : []), lines(more));
     details.open = Boolean(root.querySelector("details")?.open);
-    root.replaceChildren(...(read ? [lines(read.lines, shown.approval), ...(read.shown?.some((step) => !step.read) ? [] : [element("p", "read", read.shown ? "✓ Rechecked before each signature" : "✓ Read from what you are about to sign")])] : []), ...(read ? [] : [element("p", "unread", "This page could not read this transaction. What follows is what Softfork says it does.")]), ...(read && told.length ? [element("p", "told", "Worked out by Softfork")] : []), ...(told.length ? [lines(told)] : []), ...(more.length ? [details] : []), slide.element);
+    root.replaceChildren(...(read ? [lines(read.lines, true), ...(read.shown?.some((step) => !step.read) ? [] : [element("p", "read", read.shown ? "✓ Rechecked before each signature" : "✓ Read from what you are about to sign")])] : []), ...(read ? [] : [element("p", "unread", "This page could not read this transaction. What follows is what Softfork says it does.")]), ...(read && told.length ? [element("p", "told", "Worked out by Softfork")] : []), ...(told.length ? [lines(told)] : []), ...(more.length ? [details] : []), slide.element);
     root.hidden = false;
 }
 function drawPlan({ walletAction, plan, review }, later, solana, message) {
@@ -315,15 +331,28 @@ function drawPlan({ walletAction, plan, review }, later, solana, message) {
         told.unshift(review);
     }
     const read = planReview(steps);
+    // Carry the next prompt's decoded title into the first window. The next call is checked again there.
+    const first = read.shown[0];
+    if (walletAction?.kind === "evm" && shown.record && first.index === 1 && first.prompts.length === 2) {
+        shown.record.nextTitle = first.read?.title;
+    }
     const more = review.more.map((line) => walletAction?.kind === "evm" && FEES.includes(line[0])
         ? ["Step 1 fee cap", line[1]] : line);
-    draw(read, read.shown.flatMap(({ index, step, label, read: own }) => {
+    // Equal Solana fee estimates belong to every step, not just the first one.
+    const fee = told[0]?.rows?.find(([name]) => name === "Fees")?.[1];
+    const sharedFee = fee && steps.length > 1 && steps.every((step, index) => step.chain === "solana"
+        && told[index].rows?.some(([name, value]) => name === "Fees" && value === fee));
+    const details = read.shown.flatMap(({ index, step, label, place, read: own }) => {
         const rows = toldRows(told[index], own, own && (step.feeMost !== undefined || step.chain === "bitcoin") ? step.chain : undefined);
         if (!own?.asks && !rows.length)
             throw new Error("This plan has a step nobody described. Nothing was approved.");
+        const rest = sharedFee ? rows.filter(([name, value]) => name !== "Fees" || value !== fee) : rows;
         const title = read.shown.length > 1 && own?.title || !own && told[index].title;
-        return rows.length && title ? [[label, title], ...rows] : rows;
-    }), more);
+        return (rest.length && title ? [[label, title], ...rest] : rest).map(([name, text, address]) => [name, text, address, place]);
+    });
+    if (sharedFee)
+        details.unshift(["Fees per step", fee]);
+    draw(read, details, more);
 }
 // No wallet asks again after an order, so its slide waits until all its lines have been in plain
 // sight for a moment: the page around this frame could cut them off, cover them or change them under
@@ -336,7 +365,8 @@ function settle() {
     unlock();
 }
 function unlock() {
-    const { locked, waiting, logo } = shown.approval;
+    const { locked, waiting, logo, handoff } = shown.approval;
+    slide.element.hidden = Boolean(handoff && waiting && locked);
     slide.show(locked === true || !calm, waiting || (calm || inView ? undefined : "Bring the whole order into view"), logo);
 }
 // Only for an order: while a frame asks this, Chromium drops clicks for a moment after the frame moved.
@@ -435,8 +465,7 @@ function approve() {
             leave(handle, { ...record, ...(steps && approval.stays && { plan: handle }) });
         answer({ approved: handle, actionId: approval.actionId, ...(linked && { link: await sealed(record) }) });
     };
-    // In the wallet window that page takes this one's place: the logo turns first, so it does not
-    // come out of nowhere. The app's own page opens that window, which a browser allows only at once.
+    // The app's own page opens the window immediately while the slide still counts as a gesture.
     if (top === parent)
         send();
     else

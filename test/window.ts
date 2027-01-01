@@ -6,12 +6,13 @@ import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
 import { checkBitcoinRelease, checkSignedPsbt, readBitcoin } from "../src/bitcoin.ts";
 import { hex } from "../src/bytes.ts";
-import { signedTransaction } from "../src/ledger.ts";
+import { signedTransaction, transactionMessage } from "../src/ledger.ts";
 import { readWalletCall, sameWalletData } from "../src/wallet-check.ts";
-import { messageReview, readReview } from "../src/wallet-review.ts";
+import { bitcoinReview, messageReview, readReview } from "../src/wallet-review.ts";
+import TOKENS from "../src/wallet-tokens.ts";
 import { pageSource } from "./page-source.ts";
 
-export const LIBRARIES = ["ledger.js", "trading-key-crypto.js", "wallet-check.js", "wallet-review.js", "alephium.js", "bitcoin.js"];
+export const LIBRARIES = ["ledger.js", "trading-key-crypto.js", "wallet-check.js", "wallet-review.js", "wallet-tokens.js", "alephium.js", "bitcoin.js"];
 export const source = pageSource("window/main.js", LIBRARIES).replace(/void load\(\)\.catch\([^\n]+\);/, "");
 export const APP = "https://app.softfork.ai";
 export const WALLET = "https://wallet.softfork.ai";
@@ -78,15 +79,21 @@ export function walletWindow(wallet: Record<string, unknown>, fragment = "", loc
     append(...children: unknown[]) { this.children.push(...children); },
     replaceChildren(...children: unknown[]) { this.children = children; this.textContent = ""; },
   });
+  const elements = new Map<string, ReturnType<typeof element>>();
+  const querySelector = (selector: string) => {
+    if (selector === 'meta[name="softfork-app"]') return { content: APP };
+    if (!elements.has(selector)) elements.set(selector, element());
+    return elements.get(selector);
+  };
   const context = createContext({
     window: { alephiumProviders: { alephium: wallet } }, location: { hash: `#${fragment}`, pathname: "/", origin: WALLET },
-    document: { hasFocus: () => true, querySelector: (selector: string) => selector === 'meta[name="softfork-app"]' ? { content: APP } : element(), createElement: element,
+    document: { hasFocus: () => true, querySelector, createElement: element,
       get cookie() { return cookies.cookie; }, set cookie(text: string) { cookies.cookie = text; } },
     cookies,
     history: { replaceState() {} },
     setTimeout, clearTimeout, console, atob, btoa, localStorage, AbortController, AbortSignal,
-    readBitcoin, checkBitcoinRelease, checkSignedPsbt,
-    keccak_256, TextEncoder, loadWalletCheck: async () => walletCheck, messageReview, readReview, readWalletCall, sameWalletData,
+    readBitcoin, bitcoinReview, checkBitcoinRelease, checkSignedPsbt,
+    keccak_256, TextEncoder, loadWalletCheck: async () => walletCheck, messageReview, readReview, readWalletCall, sameWalletData, TOKENS,
     // Short stand-ins for the transactions in window-alephium.test.ts. Exercise decoding separately.
     verifyAlephiumSignature: (id: string, key: string, signature: string) =>
       key === account.publicKey && signature === (id === "ef".repeat(32) ? "12" : "cd").repeat(64),
@@ -296,6 +303,7 @@ export function walletConnectWindow(sessions: unknown[], options: { approve?: ()
   context.crypto = globalThis.crypto;
   context.TextEncoder = TextEncoder;
   context.signedTransaction = signedTransaction;
+  context.transactionMessage = transactionMessage;
   context.hex = hex;
   const calls = { init: [] as unknown[], connect: [] as unknown[], request: [] as { topic: string; chainId: string; expiry: number; request: { method: string; params: unknown } }[], stopped: 0, closed: 0, qr: [] as string[] };
   const client = {
@@ -370,3 +378,19 @@ export const POLYMARKET_ALLOWS = polymarketCall(DOLLAR, "095ea7b3", "0xE11118000
 export const POLYMARKET_ALLOWS_SHARES = polymarketCall(SHARES, "a22cb465", COLLECTOR, 1);
 export const POLYMARKET_PAYS = polymarketCall(DOLLAR, "a9059cbb", `0x${"33".repeat(20)}`, 5_000_000);
 export const POLYMARKET_COLLECTS = polymarketCall(COLLECTOR, "01b7037c", DOLLAR, 0, POLYMARKET_CONDITION, 128, 2, 1, 2);
+
+/** Polygon Safe derived from OWNER. Multiple calls use MultiSend's packed CALLs. */
+export function polymarketSafe(calls: PolymarketCall[]) {
+  const zero = "0x" + "0".repeat(40);
+  const packed = calls.map(({ target, value, data }) => "00" + target.slice(2) + abiWord(value) + abiWord((data.length - 2) / 2) + data.slice(2)).join("");
+  const single = calls.length === 1;
+  return {
+    domain: { chainId: 137, verifyingContract: "0xB576fd816d260874Ba025347EAC38436D6149275" }, primaryType: "SafeTx",
+    types: { EIP712Domain: DOMAIN_FIELDS.slice(2), SafeTx: typeFields("address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,uint256 nonce") },
+    message: {
+      to: single ? calls[0].target : "0xA238CBeb142c10Ef7Ad8442C6D1f9E89e07e7761", value: single ? calls[0].value : "0",
+      data: single ? calls[0].data : "0x8d80ff0a" + abiWord(32) + abiWord(packed.length / 2) + packed.padEnd(Math.ceil(packed.length / 64) * 64, "0"),
+      operation: single ? "0" : "1", safeTxGas: "0", baseGas: "0", gasPrice: "0", gasToken: zero, refundReceiver: zero, nonce: "4",
+    },
+  };
+}

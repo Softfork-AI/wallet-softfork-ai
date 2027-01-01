@@ -5,7 +5,7 @@ import { readBitcoin } from "./bitcoin.js";
 import { base58, fromBase58, fromBase64, fromHex, hex } from "./bytes.js";
 import { callOf, polymarketMarket, readAnyCall, readMessage, readSolana, readTradingKeyAction } from "./wallet-check.js";
 import { keccak_256 } from "./trading-key-crypto.js";
-import TOKENS, { CALLED, CONTRACTS, marketName } from "./wallet-tokens.js";
+import TOKENS, { ALEPHIUM_CONTRACTS, CALLED, CONTRACTS, marketName } from "./wallet-tokens.js";
 const NETWORKS = { 1: ["Ethereum", "ETH"], 56: ["BNB Chain", "BNB"], 8453: ["Base", "ETH"], solana: ["Solana", "SOL"] };
 const VENUES = { kyberswap: "KyberSwap", uniswap: "Uniswap v3", uniswap_v4: "Uniswap v4", pancakeswap: "PancakeSwap v3", pancakeswap_infinity: "PancakeSwap Infinity", aerodrome: "Aero" };
 // Contracts that pass a permission on: an exchange here is allowed through its Permit2.
@@ -94,7 +94,7 @@ function useReview({ does, contract, token: paid, amount, other, minimum, number
         return reads(`Bridge ${sum(amount, paid)} to ${NETWORKS[there][0]}`, true, ["You send", sum(amount, paid)], ["You receive", `${units(amount, 18)} ${token(there, other)[0]} on ${NETWORKS[there][0]}\nOnce you claim it there`], ["Paid to", `The same account on ${NETWORKS[there][0]}`, from], ...(number === "0" ? [] : [["Bridge fee", `${units(number, 18)} ${NETWORKS[chainId][1]}`]]));
     }
     if (does === "bridge_to_alephium")
-        return reads(`Bridge ${sum(amount, paid)} to Alephium`, true, ["You send", sum(amount, paid)], ["Paid to", "This account on Alephium", alephiumAddress(words)]);
+        return reads(`Bridge ${sum(amount, paid)} to Alephium`, true, ["You send", sum(amount, paid)], ["Paid to", "This address on Alephium", alephiumAddress(words)]);
     // A bridge counts in eight decimals at most, and Alephium's own coin has no address.
     const [symbol, decimals] = other === `0x${"ff".padStart(40, "0")}` && BigInt(paid) === 0n ? ["ALPH", 18] : token(BRIDGED[Number(other)], paid);
     const origin = BRIDGED[Number(other)];
@@ -126,7 +126,7 @@ function callReview(call, chainId, from) {
             lines: [["You send", given], ["You receive", `${least(call.minimum, call.output)} or more`], own, through] };
     }
     if (operation === "transfer") {
-        const known = COINS.includes(call.token) || TOKENS[chainId][call.token], paid = [["Paid to", "This account", call.to], ["Network", network]];
+        const known = COINS.includes(call.token) || TOKENS[chainId][call.token], paid = [["Paid to", "This address", call.to], ["Network", network]];
         // Without the token's decimals this page can only count, so the app says the amount too.
         if (!known)
             return { title: "Send a token", asks: "to send it", lines: [["Token sent", counted(call.amount), call.token], ...paid] };
@@ -223,14 +223,14 @@ function solanaReview(limits, from, exact) {
             return { title: venue === "Jito" ? `Stake ${input} with Jito` : `Swap ${input} for ${output}`, whole: true, asks: "to swap", lines: [sum("You send", 3, facts[1], most), sum("You receive", 4, facts[2], " or more", true), own, through] };
         }
         case 19: return { title: `Lend ${input}`, whole: true, asks: "to lend", lines: [sum("You lend", 3, facts[1], most), ["Held as", `${shares.map((share) => share[0]).join(" or ")}, in your own account`, from], through] };
-        case 20: return { title: `Send ${input}`, asks: "to send", lines: [sum("You send", 3, facts[2], most), ["Paid to", "This account", solanaAddress(facts[0])], ["Network", "Solana"]] };
+        case 20: return { title: `Send ${input}`, asks: "to send", lines: [sum("You send", 3, facts[2], most), ["Paid to", "This address", solanaAddress(facts[0])], ["Network", "Solana"]] };
         case 28: return { title: `Withdraw ${output} from ${venue}`, asks: "to withdraw", lines: [sum("You return", 3, facts[1], most), ["You receive", `${output}, at ${venue}'s own rate`], own, through] };
         case 29: return loanReview();
         case 30: return { title: `Add ${input} and ${output} on ${venue}`, whole: true, asks: "to add them", lines: [sum("You send", 3, facts[1], " at most"), sum("You send", 4, facts[2], " at most"),
                 ...(position ? [position] : [sum("Pool takes", 6, facts[2], " at least"), ["Held as", "The pool's own token, in your own account", from]]), through] };
         case 31: return { title: `Withdraw ${input} and ${output} from ${venue}`, whole: true, asks: "to withdraw them", lines: [sum("You receive", 3, facts[1], " or more", true), sum("You receive", 4, facts[2], " or more", true),
                 position ?? ["You return", `${units(number(6), 6)} of the pool's own token`], own, through] };
-        case 32: return { title: `Send ${output} to Hyperliquid`, whole: true, asks: "to send", lines: [sum("You send", 3, facts[2], most), sum("Arrives", 4, facts[2], " or more, on Hyperliquid"), ["Paid to", "This account on Hyperliquid", "0x" + facts[0].slice(24)],
+        case 32: return { title: `Send ${output} to Hyperliquid`, whole: true, asks: "to send", lines: [sum("You send", 3, facts[2], most), sum("Arrives", 4, facts[2], " or more, on Hyperliquid"), ["Paid to", "This address on Hyperliquid", "0x" + facts[0].slice(24)],
                 ["If not delivered", `It comes back to you after ${new Date(Number(number(7)) * 1_000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}, less ${sum("", 6, facts[2])[1]} at most`], ["Through", "Mayan on Solana"]] };
     }
     throw new Error(UNREAD);
@@ -270,9 +270,12 @@ const OLDEST_CODE_HASH = "2bce2127ff07fb632d16c8347c4ebf501f4841168bed00d9e6ef71
 const keccak = (bytes) => hex(keccak_256(fromHex(bytes)));
 const madeAt = (factory, salt, codeHash) => "0x" + keccak(`ff${factory}${salt}${codeHash}`).slice(24);
 // Whether `account` is one Polymarket makes for `owner`.
-function ownsPolymarket(owner, account) {
+function ownsPolymarket(owner, account, primaryType) {
     const word = owner.toLowerCase().slice(2).padStart(64, "0"), terms = ACCOUNTS.padStart(64, "0") + word;
-    return [...CODES.map((code) => madeAt(ACCOUNTS, keccak(terms), keccak(code + terms))), madeAt(OLDEST_ACCOUNTS, keccak(word), OLDEST_CODE_HASH)].includes(account);
+    const safe = madeAt(OLDEST_ACCOUNTS, keccak(word), OLDEST_CODE_HASH);
+    if (primaryType === "SafeTx")
+        return account === safe;
+    return primaryType === "Order" && account === safe || CODES.some((code) => madeAt(ACCOUNTS, keccak(terms), keccak(code + terms)) === account);
 }
 // The signed transfer names only the bridge. Ask the bridge directly for the route to this
 // signer, both when displaying the slide and again in the signing window.
@@ -288,7 +291,7 @@ async function withdrawalReview(request, account, to, amount) {
     if (symbol !== "USDC" && symbol !== "USDT")
         throw refused;
     const recipient = expectedAddress.toLowerCase();
-    const deadline = Number(typedData.message.deadline) * 1000;
+    const deadline = typedData.primaryType === "SafeTx" ? Infinity : Number(typedData.message.deadline) * 1000;
     if (Date.now() >= deadline || [account, recipient, token].includes(to))
         throw refused;
     const body = { address: account, toChainId: String(chainId), toTokenAddress: token, recipientAddr: recipient };
@@ -313,22 +316,31 @@ export async function messageReview(check, request) {
     if (read.operation === "move")
         return { title: `Move ${read.amount} USDC`, whole: true, lines: [["You move", `${read.amount} USDC`], ["To", `Your own ${read.toPerps ? "perps" : "spot"} balance on Hyperliquid`]] };
     if (read.operation === "pay")
-        return { title: `Send ${read.amount} ${read.token.split(":")[0]}`, lines: [["You send", `${read.amount} of Hyperliquid's token`, read.token], ["Paid to", "This account on Hyperliquid", read.to]] };
+        return { title: `Send ${read.amount} ${read.token.split(":")[0]}`, lines: [["You send", `${read.amount} of Hyperliquid's token`, read.token], ["Paid to", "This address on Hyperliquid", read.to]] };
     if (read.operation === "bridge")
         return { title: `Send ${read.amount} USDC from Hyperliquid`, lines: [["You send", `${read.amount} USDC`], ["From", `Your ${read.fromSpot ? "spot" : "perps"} balance on Hyperliquid`], ["Paid to", "Mayan's contract, which passes it on as Softfork says", MAYAN]] };
     if (read.operation === "trading_key")
-        return read.key ? { title: "Allow a trading key", lines: [["Trading key", "Trades on Hyperliquid for your account for an hour, without asking your wallet", read.key]] }
-            : { title: "Remove the trading key", lines: [["Trading key", "None"]] };
-    if (!/^0x[0-9a-f]{40}$/i.test(expectedAddress) || !ownsPolymarket(expectedAddress, read.account))
+        return read.key
+            ? { title: "Allow a trading key", lines: [["Trading key", "Hyperliquid", read.key], ["Access", "Trade for up to 1 hour without another wallet prompt."]] }
+            : { title: "Remove the trading key", lines: [["Trading key", "Hyperliquid"], ["Access", "Revoke trading access."]] };
+    if (!/^0x[0-9a-f]{40}$/i.test(expectedAddress) || !ownsPolymarket(expectedAddress, read.account, typedData.primaryType))
         throw new Error("This is for a Polymarket account that is not this wallet's. Nothing was signed.");
     const account = ["Polymarket account", "Yours\nIt belongs to the wallet you sign with"];
     if (read.operation === "polymarket_open")
         return { title: "Set up your Polymarket account", lines: [["You allow", "Polymarket's own contracts to move the dollars and shares in this account when you trade or collect"], account] };
-    if (read.operation === "polymarket_withdraw")
-        return withdrawalReview(request, read.account, read.to, read.amount);
+    const signature = typedData.primaryType === "SafeTx" ? [["Safe signature", `Valid until this Safe uses nonce ${typedData.message.nonce}. No time limit.`]] : [];
+    if (read.operation === "polymarket_withdraw") {
+        const review = await withdrawalReview(request, read.account, read.to, read.amount);
+        review.lines.push(...signature);
+        return review;
+    }
     const { question, outcome } = await polymarketMarket(read), market = ["Market", question];
-    if (read.operation === "polymarket_collect")
-        return { title: "Collect from Polymarket", lines: [market, ["You collect", "What your shares in this market are worth now that it is settled"], account] };
+    if (read.operation === "polymarket_collect") {
+        const lines = [market, ["You collect", "What your shares in this market are worth now that it is settled"], account];
+        if (read.operator)
+            lines.push(["Permission for", "Polymarket’s redemption contract\nCan move all shares of this type until revoked.", read.operator]);
+        return { title: "Collect from Polymarket", lines: [...lines, ...signature] };
+    }
     const { buys } = read, [gives, gets] = [BigInt(read.gives), BigInt(read.gets)];
     if (!gives || !gets)
         throw new Error("This order gives or gets nothing. Nothing was signed.");
@@ -342,15 +354,17 @@ export function bitcoinReview(data) {
     const { amount, change, fee } = readBitcoin(data);
     const payment = `${units(amount, 8)} BTC`;
     const lines = [
-        ["You send", payment], ["Paid to", "This account", data.recipient],
+        ["You send", payment], ["Paid to", "This address", data.recipient],
         ["Network fee", `${units(fee, 8)} BTC (${fee} sats)`],
         ["Inputs", `${data.inputIndexes.length} from your account`, data.expectedAddress],
     ];
     if (change)
         lines.push(["Change", `${units(change, 8)} BTC back to the same account`]);
-    lines.push(["Network", "Bitcoin mainnet"]);
+    lines.push(["Network", "Bitcoin"]);
     return { title: `Send ${payment}`, lines };
 }
+/** Said of each contract an Alephium script names, and alone of one this page does not know. */
+export const REFERENCED = "Referenced by the script";
 // A transfer names its exact recipient and amounts. A script names code to execute.
 // The app's simulation and expected payouts stay separate from what the bytes establish.
 async function alephiumReview(data) {
@@ -361,13 +375,13 @@ async function alephiumReview(data) {
             const known = TOKENS.alephium[id];
             lines.push(["You send", known ? `${units(amount, known[1])} ${known[0]}` : `${units(amount, 0)} atomic units`, id]);
         }
-        lines.push([payment.tokens.length ? "Included ALPH" : "You send", `${units(payment.attoAlphAmount, 18)} ALPH`], ["Paid to", "This account", payment.address]);
+        lines.push([payment.tokens.length ? "Included ALPH" : "You send", `${units(payment.attoAlphAmount, 18)} ALPH`], ["Paid to", "This address", payment.address]);
     }
     else {
         lines.push(["Action", "Run an Alephium script\nThe script determines what you receive."]);
         const main = transactions.at(-1);
         for (const id of main.contracts)
-            lines.push(["Contract ID", "Referenced by the script", id]);
+            lines.push(["Contract", ALEPHIUM_CONTRACTS[id] ? `${ALEPHIUM_CONTRACTS[id]}\n${REFERENCED}` : REFERENCED, id]);
         for (const { id, amount } of main.approvals) {
             const native = id === "00".repeat(32);
             const [symbol, decimals] = native ? ["ALPH", 18] : TOKENS.alephium[id] ?? ["atomic units", 0];
@@ -378,7 +392,7 @@ async function alephiumReview(data) {
     if (transactions.length > 1) {
         lines.push(["Wallet preparation", `${transactions.length - 1} internal funding transfer${transactions.length === 2 ? "" : "s"} inside your own account`], ["Wallet approvals", `${transactions.length} in order\nNothing is submitted until you sign all transactions.`]);
     }
-    lines.push(["Network fee", `${units(fee, 18)} ALPH`]);
+    lines.push(["Network", "Alephium"], ["Network fee", `${units(fee, 18)} ALPH`]);
     return { title: payment ? "Send on Alephium" : "Run an Alephium script", lines, whole: Boolean(payment) };
 }
 export async function readReview(check, { walletAction, signs }) {
@@ -427,14 +441,15 @@ export function planReview(steps) {
     const lines = shown.flatMap(({ step, read, prompts }, at) => {
         const { chain, account } = step, network = NETWORKS[chain]?.[0];
         const label = shown.length > 1 ? `Step ${at + 1}` : "Action";
+        const place = shown[at].place = chains.length > 1 ? network : undefined;
         shown[at].label = label;
         return [
             ...(shown.length > 1 && read ? [[label, read.title]] : []),
             ...(read ? [] : [[label, `This page could not read this step\nSoftfork says below what it does${network ? `, on ${network}` : ""}`]]),
             ...(accounts > 1 && account && !read?.lines.some((line) => line.includes(account)) ? [["From", "", account]] : []),
             // A range that follows the price until its step is prepared (Near, in the check).
-            ...(read?.lines ?? []).map(([name, text, ...rest]) => [name, name === "Price range" && !step.exact ? `${text}\nEach end may move up to 5% with the price before this step` : text, ...rest]),
-            ...(prompts.length > 1 ? [{ prompts }] : []),
+            ...(read?.lines ?? []).map(([name, text, ...rest]) => [name, name === "Price range" && !step.exact ? `${text}\nEach end may move up to 5% with the price before this step` : text, rest[0], place]),
+            ...(prompts.length > 1 ? [{ prompts, place }] : []),
         ];
     });
     if (shown.length > 1)
@@ -442,7 +457,7 @@ export function planReview(steps) {
     for (const chain of chains) {
         const fees = steps.filter((step) => step.chain === chain && step.feeMost !== undefined);
         if (fees.length)
-            lines.push(["Total fees", `${feeText(chain, fees.reduce((sum, { feeMost }) => sum + BigInt(feeMost), 0n))}${chains.length > 1 ? `, on ${NETWORKS[chain][0]}` : ""}`]);
+            lines.push(["Total fees", `${feeText(chain, fees.reduce((sum, { feeMost }) => sum + BigInt(feeMost), 0n))}${chains.length > 1 ? ` on ${NETWORKS[chain][0]}` : ""}`]);
     }
     return { lines, shown };
 }
