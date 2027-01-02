@@ -148,7 +148,7 @@ test("the review reads the messages Hyperliquid takes", async () => {
   const move = (toPerp: boolean) => hyperliquidMessage("UsdClassTransfer", "string hyperliquidChain,string amount,bool toPerp,uint64 nonce", { amount: "10", toPerp });
   assert.deepEqual(await Promise.all([move(true), move(false)].map(async (typed) => (await review(typed))?.lines[1][1])), ["Your own perps balance on Hyperliquid", "Your own spot balance on Hyperliquid"]);
   assert.deepEqual((await review(tradingKeyMessage(unit)))?.lines, [
-    ["Trading key", "Hyperliquid", unit], ["Access", "Trade for up to 1 hour without another wallet prompt."],
+    ["Key address", "Hyperliquid", unit], ["Access", "Trade for up to 1 hour without another wallet prompt."],
   ]);
   assert.deepEqual((await review(tradingKeyMessage("0x" + "00".repeat(20))))?.lines, [
     ["Trading key", "Hyperliquid"], ["Access", "Revoke trading access."],
@@ -356,14 +356,18 @@ function reviewPage({ inWalletWindow = false, tab = newTab() } = {}) {
   const answers: Record<string, unknown>[] = [], cookies: string[] = [], later: [() => void, number][] = [];
   const parent = { postMessage: (data: Record<string, unknown>, origin: string) => { assert.equal(origin, APP); answers.push(structuredClone(data)); } };
   const root = new Element("main");
-  let listener: (event: object) => Promise<void> = async () => {}, look: (entries: object[]) => void = () => {};
+  let listener: (event: object) => Promise<void> = async () => {}, look: (entries: object[]) => void = () => {}, watched: object[] = [], ended = false;
   runInContext(source, createContext({
     ...imported, parent, top: inWalletWindow ? {} : parent, crypto, TextEncoder, URL, Date, atob,
     sessionStorage: { getItem: (name: string) => tab.storage.get(name) ?? null, setItem: (name: string, value: string) => { tab.storage.set(name, value); }, removeItem: (name: string) => { tab.storage.delete(name); } },
     window: { addEventListener: (_: string, handler: typeof listener) => { listener = handler; } },
     setTimeout: (run: () => void, wait: number) => { later.push([run, wait]); return run; },
     clearTimeout: (run: () => void) => { const index = later.findIndex(([waiting]) => waiting === run); if (index >= 0) later.splice(index, 1); },
-    ResizeObserver: class { observe() {} }, IntersectionObserver: class { constructor(seen: typeof look) { look = seen; } observe() {} disconnect() {} }, Image: class extends Element { constructor() { super("img"); } },
+    ResizeObserver: class { observe() {} }, IntersectionObserver: class {
+      constructor(seen: typeof look) { look = seen; }
+      observe(part: object) { watched = ended ? [part] : [...watched, part]; ended = false; }
+      disconnect() { ended = true; }
+    }, Image: class extends Element { constructor() { super("img"); } },
     document: { querySelector: (selector: string) => selector === "#review" ? root : { content: APP }, createElement: (tag: string) => new Element(tag),
       get cookie() { return [...tab.cookies].map(([name, value]) => `${name}=${value}`).join("; "); },
       set cookie(text: string) { cookies.push(text); const [name, value] = text.split("; ")[0].split("="); if (text.includes("Max-Age=0;")) tab.cookies.delete(name); else tab.cookies.set(name, value); } },
@@ -374,8 +378,8 @@ function reviewPage({ inWalletWindow = false, tab = newTab() } = {}) {
     for (const [type, clientX] of [["pointerdown", 0], ["pointermove", to], ["pointerup", to]] as const) if (heard || type !== "pointerup") knob().listeners.get(type)!({ isTrusted, isPrimary: true, button: 0, pointerId: 1, clientX });
   };
   const approved = () => answers.filter((answer) => "approved" in answer || "handle" in answer);
-  /** What the browser tells of the review: how much of it is inside the window, and whether anything covers it. */
-  const seen = (isVisible: boolean | undefined = true, intersectionRatio = 1) => look([{ isVisible, intersectionRatio }]);
+  /** What the browser tells of an order's lines and its slide, or of one of them: how much is inside the window, and whether anything covers it. */
+  const seen = (isVisible: boolean | undefined = true, intersectionRatio = 1, only?: 0 | 1) => look((only === undefined ? watched : [watched[only]]).map((target) => ({ target, isVisible, intersectionRatio })));
   const wait = () => { const [run] = later.pop()!; run(); };
   return { answers, cookies, later, root, deliver, knob, slide, approved, seen, wait };
 }
@@ -828,14 +832,20 @@ test("what the browser still tells of an order does not open the slide of the re
   assert.deepEqual([page.approved().length, page.knob().disabled], [0, true]);
 });
 
-test("an order's slide waits until the whole of it has been in plain sight for a moment", async () => {
+test("an order's slide waits until what it signs and the slide have been in plain sight together for a moment", async () => {
   const page = reviewPage(), order = { actionId, signs: SIGNS, locked: false, review };
   await page.deliver(order);
-  for (const [isVisible, part] of [[false, 1], [true, 0.2], [undefined, 0.2]] as const) {
+  for (const [isVisible, part, said] of [[false, 1, /Something is covering the order/], [true, 0.2, /Bring the whole order into view/], [undefined, 0.2, /Bring the whole order into view/]] as const) {
     page.seen(isVisible, part);
     page.slide();
     assert.deepEqual([page.later.length, page.approved().length, page.knob().disabled], [0, 0, true], "covered or cut off");
-    assert.match(page.root.text, /Bring the whole order into view/);
+    assert.match(page.root.text, said);
+  }
+  for (const part of [0, 1] as const) {
+    page.seen();
+    page.seen(true, 0.5, part);
+    page.slide();
+    assert.deepEqual([page.later.length, page.approved().length, page.knob().disabled], [0, 0, true], "only one of the two");
   }
   page.seen();
   page.slide();
@@ -844,13 +854,14 @@ test("an order's slide waits until the whole of it has been in plain sight for a
   // Another order in its place starts the wait again, and so does covering this one halfway through a slide.
   await page.deliver(order);
   page.slide();
-  assert.equal(page.approved().length, 0);
+  assert.deepEqual([page.later.length, page.approved().length], [0, 0]);
+  page.seen();
   page.wait();
   page.seen(false);
   page.slide();
   assert.equal(page.approved().length, 0);
-  // A browser that cannot tell what is covered says nothing of it.
-  page.seen(undefined);
+  // A browser that cannot tell what is covered says nothing of it, and a scaled screen cuts a sliver off.
+  page.seen(undefined, 0.98);
   page.wait();
   page.slide();
   assert.equal(page.approved().length, 1);

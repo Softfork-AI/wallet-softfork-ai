@@ -325,7 +325,7 @@ export async function messageReview(check: WebAssembly.Instance, request: TypedR
   if (read.operation === "pay") return { title: `Send ${read.amount} ${read.token.split(":")[0]}`, lines: [["You send", `${read.amount} of Hyperliquid's token`, read.token], ["Paid to", "This address on Hyperliquid", read.to]] };
   if (read.operation === "bridge") return { title: `Send ${read.amount} USDC from Hyperliquid`, lines: [["You send", `${read.amount} USDC`], ["From", `Your ${read.fromSpot ? "spot" : "perps"} balance on Hyperliquid`], ["Paid to", "Mayan's contract, which passes it on as Softfork says", MAYAN]] };
   if (read.operation === "trading_key") return read.key
-    ? { title: "Allow a trading key", lines: [["Trading key", "Hyperliquid", read.key], ["Access", "Trade for up to 1 hour without another wallet prompt."]] }
+    ? { title: "Allow a trading key", lines: [["Key address", "Hyperliquid", read.key], ["Access", "Trade for up to 1 hour without another wallet prompt."]] }
     : { title: "Remove the trading key", lines: [["Trading key", "Hyperliquid"], ["Access", "Revoke trading access."]] };
   if (!/^0x[0-9a-f]{40}$/i.test(expectedAddress) || !ownsPolymarket(expectedAddress, read.account, typedData.primaryType)) throw new Error("This is for a Polymarket account that is not this wallet's. Nothing was signed.");
   const account: Line = ["Polymarket account", "Yours\nIt belongs to the wallet you sign with"];

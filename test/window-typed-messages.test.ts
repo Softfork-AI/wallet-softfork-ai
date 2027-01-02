@@ -52,7 +52,7 @@ test("trading-key approval uses the selected extension and its current network",
   assert.equal(link.rel, "noopener noreferrer");
   assert.match(link.children[0].src, /^data:image\/png;base64,/);
   assert.equal(link.children[1], "Hyperliquid");
-  assert.match(runInContext("walletNote.textContent", context), /agent address.*matches the trading key/);
+  assert.match(runInContext("walletNote.textContent", context), /agent address.*matches the key address/);
   assert.deepEqual(methods, ["eth_requestAccounts", "eth_chainId", "eth_signTypedData_v4"]);
   assert.deepEqual(JSON.parse(JSON.stringify(context.result)), { ok: true, address, signature, chainId: 1, walletId: "metamask" });
   assert.deepEqual(posted, [["https://api.hyperliquid.xyz/exchange", context.release.body]], "the approval goes to Hyperliquid's exchange as Rust built it");
@@ -88,7 +88,7 @@ test("a trading key is approved only if this browser's or Softfork Desktop's fra
     const signing: Promise<unknown> = runInContext("signTyped()", context);
     signing.catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 25));
-    assert.match(JSON.stringify(runInContext("summary.children", context)), new RegExp(`Trading key.*Hyperliquid.*${AGENT}.*1 hour without another wallet prompt`), "says what the wallet would sign before it asks whose approval this is");
+    assert.match(JSON.stringify(runInContext("summary.children", context)), new RegExp(`Key address.*Hyperliquid.*${AGENT}.*1 hour without another wallet prompt`), "says what the wallet would sign before it asks whose approval this is");
     runInContext("connectButton.onclick()", context);
     await assert.rejects(signing, outcome);
   }

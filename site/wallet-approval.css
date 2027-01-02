@@ -78,13 +78,16 @@ details .lines { margin-top: 10px; }
 .slide-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px 0 52px; color: #c9f7fc; font-size: 12px; font-weight: 600; text-align: center; pointer-events: none; }
 .slide-text { white-space: nowrap; font-size: 14px; font-weight: 500; color: transparent; background: linear-gradient(90deg, #7fb3bd 40%, #f2fdff 50%, #7fb3bd 60%) 0 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; animation: shine 2.6s linear infinite; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* An order stays above its slide while the details scroll between them. */
+.order .lines:first-child { position: sticky; top: 0; box-shadow: 0 0 0 8px #111a2a; }
 /* Keep the slider below the payout and refund terms even in a short review frame. */
 .bitcoin-swap .slide { position: relative; }
 .bitcoin-swap .lines > div { padding-block: 5px; }
 .slide-knob { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: #e5f7fa; color: #03101a; box-shadow: 0 1px 3px rgba(3, 16, 26, 0.25); cursor: grab; touch-action: none; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .dragging .slide-knob { transition: none; cursor: grabbing; }
 .slide-knob img { width: 26px; height: 26px; border-radius: 7px; object-fit: contain; pointer-events: none; }
-.slide.locked { filter: saturate(0.6) brightness(0.95); }
+/* On its parts: a browser counts an element with a filter of its own as not in plain sight. */
+.slide.locked > * { filter: saturate(0.6) brightness(0.95); }
 .locked .slide-knob { cursor: wait; }
 /* While the approval runs, the knob waits at the end and the logo turns inside it. */
 .waiting .slide-label { padding: 0 52px 0 12px; }

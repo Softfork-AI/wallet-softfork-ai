@@ -43,7 +43,10 @@ type Plan = { handle: string; until: number; steps: PlanStep[]; again?: PlanStep
 
 let check: WebAssembly.Instance, slide: ReturnType<typeof makeSlide>;
 let shown: { approval: Approval; steps?: PlanStep[]; again?: PlanStep; record?: ApprovalRecord; used?: boolean };
-let inView = false, calm = false, settling: ReturnType<typeof setTimeout> | undefined;
+const OUT_OF_VIEW = "Bring the whole order into view";
+/** What of an order has to be in plain sight, and what keeps it from that. */
+const parts = new Map<Element, string | undefined>();
+let inView: boolean | undefined, calm = false, settling: ReturnType<typeof setTimeout> | undefined;
 
 const answer = (data: object) => parent.postMessage(data, app);
 
@@ -305,6 +308,7 @@ function draw(read: { lines: PlanLine[]; shown?: { read?: Review }[] } | undefin
   // The Bitcoin payment is decoded here. Its separate payout and refund terms come from the quote.
   const bitcoinSwap = shown.approval.walletAction?.kind === "bitcoin" && told.some(([label]) => label === "Arrives at");
   root.classList.toggle("bitcoin-swap", bitcoinSwap);
+  root.classList.toggle("order", shown.approval.signs !== undefined);
   // Only fold the current position for a single, decoded action with no debt.
   // Changes to collateral rules and unfamiliar rows stay in the main review.
   const single = read && (!read.shown || read.shown.length === 1 && read.shown[0].read);
@@ -364,9 +368,9 @@ function drawPlan({ walletAction, plan, review }: Approval, later: PlanStep[], s
   draw(read, details, more);
 }
 
-// No wallet asks again after an order, so its slide waits until all its lines have been in plain
-// sight for a moment: the page around this frame could cut them off, cover them or change them under
-// the pointer. Only Chromium tells what is covered (README).
+// No wallet asks again after an order, so its slide waits until the lines it signs and the slide
+// itself have been in plain sight together for a moment: the page around this frame could cut them
+// off, cover them or change them under the pointer. Only Chromium tells what is covered (README).
 function settle() {
   clearTimeout(settling);
   calm = shown.approval.signs === undefined;
@@ -377,17 +381,20 @@ function settle() {
 function unlock() {
   const { locked, waiting, logo, handoff } = shown.approval;
   slide.element.hidden = Boolean(handoff && waiting && locked);
-  slide.show(locked === true || !calm, waiting || (calm || inView ? undefined : "Bring the whole order into view"), logo);
+  slide.show(locked === true || !calm, waiting, logo, calm || inView !== false ? undefined : [...parts.values()].find(Boolean));
 }
 
 // Only for an order: while a frame asks this, Chromium drops clicks for a moment after the frame moved.
 const sight = new IntersectionObserver((entries) => {
-  const { intersectionRatio, isVisible } = entries.at(-1)! as IntersectionObserverEntry & { isVisible?: boolean };
-  inView = intersectionRatio >= 0.99 && isVisible !== false;
-  if (shown.used || shown.approval.signs === undefined) return;
+  for (const { target, intersectionRatio, isVisible } of entries as (IntersectionObserverEntry & { isVisible?: boolean })[]) {
+    // A scaled screen can cut up to a pixel off the slide.
+    if (parts.has(target)) parts.set(target, intersectionRatio < 0.97 ? OUT_OF_VIEW : isVisible === false ? "Something is covering the order" : undefined);
+  }
+  if (shown.used || !parts.size) return;
+  inView = ![...parts.values()].some(Boolean);
   slide.lock();
   settle();
-}, { threshold: [0, 0.5, 0.99, 1], trackVisibility: true, delay: 100 } as IntersectionObserverInit);
+}, { threshold: [0, 0.5, 0.97, 1], trackVisibility: true, delay: 100 } as IntersectionObserverInit);
 
 // The slide moves with the pointer and counts at the end of its track, or with Enter or Space on its
 // knob. A click does nothing, and neither does an event a script made.
@@ -432,12 +439,12 @@ function makeSlide(onSlide: () => void) {
   return {
     element: track,
     lock() { locked = true; stop(); },
-    show(isLocked: boolean, waiting?: string, logo?: string) {
+    show(isLocked: boolean, waiting?: string, logo?: string, blocked?: string) {
       locked = knob.disabled = isLocked || Boolean(waiting);
       track.classList.toggle("locked", locked);
       track.classList.toggle("waiting", Boolean(waiting));
-      const text = waiting || "Slide to approve";
-      label.replaceChildren(element("span", waiting ? "" : "slide-text", text));
+      const text = waiting || blocked || "Slide to approve";
+      label.replaceChildren(element("span", waiting || blocked ? "" : "slide-text", text));
       knob.setAttribute("aria-label", text);
       knob.replaceChildren(logo ? Object.assign(new Image(), { src: new URL(logo, app).href, alt: "" }) : "›");
     },
@@ -473,11 +480,9 @@ async function show(approval: Approval) {
   slide ??= makeSlide(approve);
   clearTimeout(settling);
   slide.lock();
-  if (approval.signs !== undefined) sight.observe(root);
-  else {
-    sight.disconnect();
-    inView = false;
-  }
+  sight.disconnect();
+  parts.clear();
+  inView = undefined;
   try {
     // Only these are read here, so no other review waits for the check.
     if (approval.plan || approval.signs !== undefined || ["evm", "solana", "hyperliquid"].includes(approval.walletAction.kind)) check ??= await loadWalletCheck();
@@ -498,6 +503,10 @@ async function show(approval: Approval) {
       if (shown !== asked) return;
       const chain = walletAction?.kind === "evm" ? walletAction.data.chainId : walletAction?.kind === "bitcoin" ? "bitcoin" : undefined;
       draw(read, toldRows(approval.review, read, chain), approval.review.more);
+    }
+    if (approval.signs !== undefined) for (const part of [root.firstElementChild!, slide.element]) {
+      parts.set(part, OUT_OF_VIEW);
+      sight.observe(part);
     }
     settle();
   } catch (error) {

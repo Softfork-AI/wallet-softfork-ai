@@ -65,7 +65,7 @@ export async function signTyped() {
   const tradingKeyNote = primaryType !== "HyperliquidTransaction:ApproveAgent" ? ""
     : message.agentAddress === "0x0000000000000000000000000000000000000000"
       ? "Your wallet may show ApproveAgent. A zero agent address revokes trading access."
-      : "Check that the agent address in your wallet matches the trading key above.";
+      : "Check that the agent address in your wallet matches the key address above.";
   if (isWalletConnect(current.session.walletId)) {
     // WalletConnect names the chain per request: Arbitrum One, as the extension path asks for.
     const connection = await walletConnectFor(["eip155:42161"], "eth_signTypedData_v4");

@@ -153,7 +153,7 @@ export function showLines(lines, place, withdrawal) {
     for (const [label, text, address] of lines) {
         const { row, name, value } = detailRow(details, label);
         const destination = withdrawal && label === "Receive in" && /^Your wallet · (USDC|USDT) on (Ethereum|Base|BNB Chain)$/.exec(text);
-        if (label === "Trading key" && text === "Hyperliquid") {
+        if ((label === "Trading key" || label === "Key address") && text === "Hyperliquid") {
             details.className = "transfer-details trading-key";
             value.append(markedLink(text, "https://hyperliquid.xyz/"));
             if (address)
